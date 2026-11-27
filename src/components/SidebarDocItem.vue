@@ -1,6 +1,5 @@
 <script setup>
-import { Folder, Pencil, Trash2 } from 'lucide-vue-next'
-import { Ellipsis } from './icons.js'
+import { Ellipsis, Folder, Pencil, Trash2 } from 'lucide-vue-next'
 import { relativeTime } from '../lib/markdown.js'
 import UiDropdownMenu from './ui/UiDropdownMenu.vue'
 import UiDropdownMenuTrigger from './ui/UiDropdownMenuTrigger.vue'

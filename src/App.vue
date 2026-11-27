@@ -2,7 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Cloud,
+  CodeXml,
   FileDown,
+  FilePlusCorner,
   FileText,
   FolderOpen,
   Moon,
@@ -12,7 +14,6 @@ import {
   Settings2,
   Sun
 } from 'lucide-vue-next'
-import { CodeXml, FilePlusCorner } from './components/icons.js'
 import Sidebar from './components/Sidebar.vue'
 import CrepeEditor from './components/CrepeEditor.vue'
 import StatusBar from './components/StatusBar.vue'
@@ -128,6 +129,14 @@ const registry = new PluginRegistry({
     pluginVersion.value += 1
   }
 })
+
+function setPluginEnabled(id, enabled) {
+  registry.setEnabled(id, enabled)
+}
+
+function runPluginCommand(id) {
+  registry.runCommand(id)
+}
 
 const pluginSnapshot = computed(() => {
   void pluginVersion.value
@@ -544,8 +553,8 @@ onBeforeUnmount(() => {
         <PluginMenu
           :plugins="pluginSnapshot.plugins"
           :commands="pluginSnapshot.commands"
-          @toggle="registry.setEnabled"
-          @run="registry.runCommand"
+          @toggle="setPluginEnabled"
+          @run="runPluginCommand"
         />
         <ToolbarButton
           :label="mode === 'write' ? '切换到源码模式（Ctrl/⌘+/）' : '返回所见即所得（Ctrl/⌘+/）'"
@@ -659,9 +668,10 @@ const ToolbarButton = defineComponent({
           type: 'button',
           title: props.label,
           'aria-label': props.label,
+          // 目标站激活态直接替换 text-muted-foreground，而不是两者并存依赖生成顺序。
           class: [
-            'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:scale-95 md:h-9 md:w-9',
-            props.active && 'bg-muted text-foreground'
+            'flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground active:scale-95 md:h-9 md:w-9',
+            props.active ? 'bg-muted text-foreground' : 'text-muted-foreground'
           ],
           onClick: (event) => emit('click', event)
         },

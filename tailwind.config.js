@@ -44,7 +44,12 @@ export default {
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)'
+        sm: 'calc(var(--radius) - 4px)',
+        // 目标站使用 Tailwind v4 命名，需要在 v3 中补齐同等令牌
+        xs: 'calc(var(--radius) - 6px)'
+      },
+      boxShadow: {
+        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)'
       },
       keyframes: {
         'accordion-down': {

@@ -85,8 +85,8 @@ const focusModePlugin = {
         sync()
       }
     })
-    // 目标站挂载在 #root；当前 Vue 工程挂载在 #app，二者都监听才能立即生效。
-    const root = document.querySelector('#root') ?? document.querySelector('#app')
+    // 目标站挂载在 #root，插件只在真实编辑器根节点上生效。
+    const root = document.querySelector('#root')
     if (root) observer.observe(root, { childList: true, subtree: true })
     document.addEventListener('selectionchange', handleSelectionChange)
     sync()

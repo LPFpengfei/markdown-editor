@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlertTriangle, Info, Loader2, X } from 'lucide-vue-next'
-import { CircleAlert, CircleCheck } from './icons.js'
+import { AlertTriangle, CircleAlert, CircleCheck, Info, Loader2, X } from 'lucide-vue-next'
 import { dismiss, toastState } from '../lib/toast.js'
 
 const dark = ref(false)

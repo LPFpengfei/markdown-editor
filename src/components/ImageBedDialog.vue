@@ -108,7 +108,6 @@ async function handleTest() {
           id="bed-type"
           v-model="form.type"
           :options="TYPE_OPTIONS"
-          aria-label="图片存储方式"
           class="w-full"
         />
       </div>
@@ -207,7 +206,7 @@ async function handleTest() {
         v-if="form.type === 'embed'"
         class="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
       >
-        图片压缩后以 data URI 写入 Markdown。无需任何配置，文档拷贝到哪里图片就在哪里；代价是文件体积变大。
+        图片压缩后以 data URI 写入 Markdown。无需任何配置，文档拷到哪里图就在哪里；代价是文件体积变大。
       </p>
     </div>
 

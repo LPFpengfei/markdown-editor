@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Folder, FolderPlus } from 'lucide-vue-next'
-import { FilePlusCorner } from './icons.js'
+import { FilePlusCorner, Folder, FolderPlus } from 'lucide-vue-next'
 import SidebarDocItem from './SidebarDocItem.vue'
 import SidebarFolderItem from './SidebarFolderItem.vue'
 

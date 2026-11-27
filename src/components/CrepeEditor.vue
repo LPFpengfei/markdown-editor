@@ -1,11 +1,11 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Crepe } from '@milkdown/crepe'
-import { editorViewCtx } from '@milkdown/kit/core'
+import { editorViewCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core'
 import { highlightStyle } from './editor/codeHighlight'
 import { markdownSyntaxPlugin } from './editor/markdownSyntax'
 import { toolbarPointerDownPlugin } from './editor/toolbarPointerDown'
-import { createTyporaKeymap } from './editor/typoraKeymap'
+import { createTyporaKeymap, handleCodeMirrorTyporaShortcut } from './editor/typoraKeymap'
 import { uploadImage } from '../lib/imagebed'
 
 const props = defineProps({
@@ -39,6 +39,13 @@ onMounted(async () => {
   // $prose/$useKeymap 只有在 Milkdown 插件执行时才会产出真正的 ProseMirror
   // 插件实例，因此必须交给 Editor.use() 在 create 前注册，不能手工读 .plugin()。
   instance.editor
+    .config((ctx) => {
+      ctx.update(remarkStringifyOptionsCtx, (options) => ({
+        ...options,
+        bullet: '*',
+        rule: '*'
+      }))
+    })
     .use(markdownSyntaxPlugin)
     .use(toolbarPointerDownPlugin)
     .use(createTyporaKeymap())
@@ -49,7 +56,11 @@ onMounted(async () => {
   })
   crepe = instance
   await instance.create()
-  if (destroyed) await instance.destroy()
+  if (destroyed) {
+    await instance.destroy()
+    return
+  }
+  emit('change', instance.getMarkdown())
 })
 
 onBeforeUnmount(() => {
@@ -77,6 +88,10 @@ function focus() {
   hostRef.value?.querySelector('.ProseMirror')?.focus()
 }
 
+function onKeydown(event) {
+  if (crepe?.editor) handleCodeMirrorTyporaShortcut(crepe.editor, event)
+}
+
 function insertText(text) {
   const view = crepe?.editor?.ctx.get(editorViewCtx)
   if (!view) return
@@ -88,5 +103,5 @@ defineExpose({ scrollToHeading, focus, insertText })
 </script>
 
 <template>
-  <div ref="hostRef" class="crepe-host" />
+  <div ref="hostRef" class="crepe-host" @keydown.capture="onKeydown" />
 </template>

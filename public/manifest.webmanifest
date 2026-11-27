@@ -1,16 +1,1 @@
-{
-  "name": "墨写 · Markdown 编辑器",
-  "short_name": "墨写",
-  "description": "所见即所得的 Markdown 编辑器：像 Typora 一样书写，自由如开源。",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#fafafa",
-  "theme_color": "#0a0a0a",
-  "lang": "zh-CN",
-  "scope": "./",
-  "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
-}
+{"name":"墨写 · Markdown 编辑器","short_name":"墨写","description":"所见即所得的 Markdown 编辑器：像 Typora 一样书写，自由如开源。","start_url":"./","display":"standalone","background_color":"#fafafa","theme_color":"#0a0a0a","lang":"zh-CN","scope":"./","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

@@ -6,4 +6,4 @@ import './styles/main.css'
 import './styles/crepe.css'
 import 'katex/dist/katex.min.css'
 
-createApp(App).mount('#app')
+createApp(App).mount('#root')

@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 与目标站基础层一致：Tailwind v3 默认边框色是 #e5e7eb，必须重置为设计令牌 */
+*,
+::before,
+::after {
+  border-color: hsl(var(--border));
+}
+
 :root {
   color-scheme: light;
   --side-bar-bg-color: #fafafa;
@@ -59,7 +66,7 @@
   src:
     local('Open Sans Regular'),
     local('OpenSans-Regular'),
-    url('../fonts/github/open-sans-v17-latin-ext_latin-regular.woff2') format('woff2');
+    url('/fonts/github/open-sans-v17-latin-ext_latin-regular.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD, U+0100-024F, U+0259,
@@ -74,7 +81,7 @@
   src:
     local('Open Sans Italic'),
     local('OpenSans-Italic'),
-    url('../fonts/github/open-sans-v17-latin-ext_latin-italic.woff2') format('woff2');
+    url('/fonts/github/open-sans-v17-latin-ext_latin-italic.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD, U+0100-024F, U+0259,
@@ -89,7 +96,7 @@
   src:
     local('Open Sans Bold'),
     local('OpenSans-Bold'),
-    url('../fonts/github/open-sans-v17-latin-ext_latin-700.woff2') format('woff2');
+    url('/fonts/github/open-sans-v17-latin-ext_latin-700.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD, U+0100-024F, U+0259,
@@ -104,7 +111,7 @@
   src:
     local('Open Sans Bold Italic'),
     local('OpenSans-BoldItalic'),
-    url('../fonts/github/open-sans-v17-latin-ext_latin-700italic.woff2') format('woff2');
+    url('/fonts/github/open-sans-v17-latin-ext_latin-700italic.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
     U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD, U+0100-024F, U+0259,

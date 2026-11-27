@@ -301,6 +301,8 @@ export async function syncNow(settings = loadWebDavSettings()) {
           merged.set(id, remoteDoc)
           result.pulled += 1
         } else {
+          // 远端内容暂时缺失时保留索引，避免下一次写 meta.json 误删远端记录。
+          merged.set(id, remoteDoc)
           result.errors.push(`远端缺少「${remoteDoc.title}」的内容文件，已跳过`)
         }
       }

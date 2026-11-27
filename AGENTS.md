@@ -371,42 +371,48 @@
 - `index.html` 必须加载 `./registerSW.js`，脚本 id 为 `vite-plugin-pwa:register-sw`。
 - `registerSW.js` 在 `window.load` 后注册 `./sw.js`，`scope: './'`；开发环境也加载该脚本，是否真正接管由浏览器决定。
 - `sw.js` 必须对齐 Workbox 产物行为：`self.skipWaiting()`、`clientsClaim()`、`precacheAndRoute()`、`cleanupOutdatedCaches()`。
-- precache 至少覆盖：`registerSW.js`、`favicon.png`、`manifest.webmanifest`、`icons/apple-touch-icon.png`、`icons/icon-192.png`、`icons/icon-512.png`、`icons/maskable-512.png`、四个 Open Sans woff2、构建后的 `index.html`、带 hash 的 JS/CSS 资源。
-- 离线导航回退到 precache 的 `index.html`；不得把 WebDAV / 图床第三方请求纳入缓存。
+- precache 必须覆盖：`registerSW.js`、`favicon.png`、`manifest.webmanifest`、`icons/apple-touch-icon.png`、`icons/icon-192.png`、`icons/icon-512.png`、`icons/maskable-512.png`、四个 Open Sans woff2、KaTeX 字体、带 hash 的 JS/CSS 资源。
+- 目标站 **不预缓存 `index.html`，也没有 `NavigationRoute` 导航回退**；断网后已打开的页面可继续使用，但直接刷新/新开页面能否加载由浏览器缓存决定，不得自行补导航回退。
+- 不得把 WebDAV / 图床第三方请求纳入缓存。
 
 ---
 
 ## 3. 当前实现事实与差距台账
 
-> 事实基线（2026-11-27 复核）：`src/App.vue` 约 1177 行；`src/components/CrepeEditor.vue` 已接入 Milkdown Crepe 7.23；`src/lib/idb.js` 使用 IndexedDB `moxie` v1；`main.js` 未注册 Pinia；无测试框架；`npm run build` 可通过。
+> 事实基线（2026-11-28 复核）：`src/App.vue` 684 行；`src/components/CrepeEditor.vue` 已接入 Milkdown Crepe 7.23；`src/lib/idb.js` 使用 IndexedDB `moxie` v1；`main.js` 未注册 Pinia；无测试框架；`npm run build` 可通过。
 
 | 项 | 现状 | 状态 |
 | --- | --- | --- |
 | 编辑内核 | Milkdown Crepe 7.23 + ProseMirror，根节点与目标站相同 | ✅ |
 | Typora keymap | 段落/H1–H6/行内代码/删除线/链接/图片/引用/代码块/数学块/表格/列表均已实现 | ✅ |
 | 存储 | IndexedDB `moxie` v1，`docs` + `kv`；旧 localStorage 一次性迁移 | ✅ |
+| 存储序列化 | Vue Proxy 在写 IndexedDB 前转为 plain object，文档/文件夹索引可刷新持久化 | ✅ |
 | 状态管理 | 未使用 Pinia；Vue 原生响应式 + 模块级 store | ✅ |
 | 侧栏宽度 | `w-64`（256px），展开/收起保留宽度过渡 | ✅ |
 | 编辑区 | 栏宽默认 860px，字号/行高由主题变量控制 | ✅ |
 | 顶栏结构 | 15 项顺序已对齐，图标使用 `lucide-vue-next` | ✅ |
 | 斜杠菜单 | 三 Tab + 分组 + ↑/↓/Enter/Esc | ✅ |
-| 浮动工具栏 | Bold/Italic/Strikethrough/Inline code/Link + 更多 | ✅ |
+| 浮动工具栏 | Bold/Italic/Strikethrough/Inline code/Inline math/Link，无「更多」按钮 | ✅ |
 | 代码块 | CodeMirror 6 高亮 + 语言切换 + Copy | ✅ |
+| CodeMirror 快捷键 | 代码块/数学块内再次按 Typora 快捷键可返回段落或完成模式切换 | ✅ |
 | 公式 | KaTeX 行内/块级；块级 `latex` 代码块 + 预览/复制/隐藏 | ✅ |
 | 主题编辑器 | 预设/颜色/4 种字体/字号/行距/栏宽，即时生效并持久化 | ✅ |
 | WebDAV | 测试连接/建目录/meta.json/docs/*.md/双向删除/5 分钟自动同步 | ✅ |
 | 图床 | SM.MS + 七牛 + SHA-256 缓存 + 失败回退内嵌 | ✅ |
 | 插件系统 | 下拉菜单 + `window.moxie.registerPlugin` + 插件私有 storage | ✅ |
-| favicon / manifest / 图标 | 真实资源齐全，引用路径须为相对路径 | ✅ |
+| 插件行为 | 四个内置开关真实生效并持久化，事件回调保持类实例上下文 | ✅ |
+| favicon / manifest / 图标 | 真实资源齐全；manifest 与目标站逐字节一致；引用均为相对路径 | ✅ |
 | KaTeX CSS | 本地 `katex/dist/katex.min.css`，字体本地，无 CDN | ✅ |
-| PWA 注册 | `index.html` 未引用 `registerSW.js`；`main.js` 仅生产环境手动注册 `/sw.js` | ❌ |
-| PWA 缓存 | `public/sw.js` 是手写 shell 缓存，非 Workbox 全量 precache | ❌ |
-| Open Sans 字体 | 缺 `700italic` 文件与 `@font-face`；`body` 字体栈未落地 | ❌ |
-| 删除文档文案 | 缺「此操作不可撤销。」 | ❌ 文案 |
+| PWA 注册 | `index.html` 以 `./registerSW.js` 加载，脚本 id 与目标站一致 | ✅ |
+| PWA 缓存 | VitePWA 生成 Workbox `sw.js`，189 项 precache，不含 HTML、无导航回退 | ✅ |
+| Open Sans 字体 | 四个 woff2（含 `700italic`）齐全，`@font-face` 与字体栈已落地 | ✅ |
+| 删除文档文案 | `删除「{title}」？此操作不可撤销。` 已对齐 | ✅ |
 | 删除文件夹文案 | `删除文件夹「{name}」？其中 {n} 篇文档会移回未分组。` 已对齐 | ✅ |
 | 删除后选中项 | 非当前文档不切换；当前文档删除切到首项；空列表新建空文档 | ✅ |
-| `index.html` | title/meta 顺序不一致；静态路径写死 `/`；未加载 `registerSW.js` | ❌ |
-| 调试输出 | 交付前需确认无 `console.log` 残留 | ⚠️ |
+| `index.html` | `#root` 挂载；title/meta 与目标站一致；静态路径均为相对路径 | ✅ |
+| 构建路径 | `vite.config.js` 设置 `base: './'`，产物引用 `./assets/...` | ✅ |
+| 调试输出 | 无 `console.log`；`pluginRegistry.js` 的 `console.error` 与目标 bundle 行为一致，保留 | ✅ |
+| 双视口截图 | 2026-11-28 复核 `1440×900`、`1200×943` 的浅/深四态；静态画面无差异，非静态仅为自动保存时刻 | ✅ |
 
 **差距处理规则：**
 
@@ -544,7 +550,7 @@ npm run dev     # 手工核对受影响界面
 
 - [ ] 无 CDN 依赖
 - [ ] favicon / apple-touch-icon / manifest / 192 / 512 / maskable 齐全
-- [ ] 离线打开正常
+- [ ] 已打开页面在断网后可继续使用；不要求目标站没有的「断网刷新/新开即可加载」
 - [ ] `sw.js` 为 Workbox 形态，precache 清单由构建生成，不是手写静态清单
 - [ ] 生产 `dist/assets/*.css` 中四个 Open Sans 字体路径均可加载
 
@@ -557,7 +563,7 @@ npm run dev     # 手工核对受影响界面
 - [ ] SM.MS 与七牛上传请求字段、鉴权头、成功/重复/失败分支通过本地 mock 验证
 - [ ] 图床上传失败回退 data URI，图片不丢失
 - [ ] `.md`、HTML、PDF 三种导出均实际生成并检查内容
-- [ ] PWA 断网刷新能打开，第三方请求不进入缓存
+- [ ] PWA precache 不含 `index.html`、无导航回退，第三方请求不进入缓存
 
 ---
 
@@ -589,6 +595,8 @@ npm run dev     # 手工核对受影响界面
 **2026-11-27**
 
 - 新增 §2 目标站实测基线：品牌资源、HSL token、尺寸、顶栏 15 项顺序与文案、侧栏、编辑器内核、组件字段、快捷键、存储键与 `window.moxie`。
+- 复核 PWA：目标站不预缓存 `index.html`、无导航回退；修正 §2.12 与 §8.4/§8.5 验收口径。
+- 更新 §3 台账：`#root`、相对路径、manifest、Workbox PWA、Open Sans 四字体、删除文档文案均已完成；`App.vue` 实际 684 行。
 - 新增 §3 差距台账，逐项标注当前实现与状态（含 P0：代码块 Copy 失效、公式替换顺序错误、HTML→Markdown 有损）。
 - 明确「1:1」验收口径与双视口截图比对流程。
 - 修正旧文档与代码不符处：Pinia 已注册未使用、存储仍为 `localStorage`、`dexie`/`lucide` 未使用。
@@ -596,3 +604,5 @@ npm run dev     # 手工核对受影响界面
 - 为删除文档/文件夹的 `window.confirm()` 增加唯一例外，禁止用自绘弹窗替换。
 - 明确导出 HTML 的安全边界：保持目标站行为，不擅自引入 DOMPurify 改变输出。
 - 增加 PWA、字体、WebDAV/图床本地 mock、删除确认与导出验收项。
+- 复核编辑器：修复 Vue Proxy 写 IndexedDB、插件事件上下文、CodeMirror 内 Typora 退出、列表父节点检测、括号键编码与链接 tooltip 命令。
+- 2026-11-28 使用独立空会话对线上/本地采集四组截图；`1200×943` 浅/深与 `1440×900` 深色像素一致，`1440×900` 浅色仅自动保存时刻不同。

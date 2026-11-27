@@ -1,6 +1,5 @@
 <script setup>
-import { ChevronDown, ChevronRight, Folder, Pencil, Trash2 } from 'lucide-vue-next'
-import { FilePlusCorner } from './icons.js'
+import { ChevronDown, ChevronRight, FilePlusCorner, Folder, Pencil, Trash2 } from 'lucide-vue-next'
 
 /**
  * 侧栏文件夹行：折叠开关、名称、文档数量与 hover 操作。

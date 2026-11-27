@@ -30,6 +30,10 @@ function reportError(error) {
   errorListener?.(error)
 }
 
+function plainSnapshot(list) {
+  return list.map((item) => ({ ...item }))
+}
+
 function run(task) {
   task().catch(reportError)
 }
@@ -47,7 +51,7 @@ export function sortByCreatedAt(list) {
 }
 
 function persistIndex() {
-  run(() => kvPut(STORAGE_KEYS.docsIndex, docs))
+  run(() => kvPut(STORAGE_KEYS.docsIndex, plainSnapshot(docs)))
 }
 
 function migrateLegacy(welcomeMarkdown) {
@@ -149,10 +153,10 @@ export async function loadLibrary(welcomeMarkdown) {
   }
 
   run(async () => {
-    await kvPut(STORAGE_KEYS.docsIndex, docs)
+    await kvPut(STORAGE_KEYS.docsIndex, plainSnapshot(docs))
     await kvPut(STORAGE_KEYS.docsCurrent, currentId)
     await kvPut(STORAGE_KEYS.docsTombstones, docTombstones)
-    await kvPut(STORAGE_KEYS.docsFolders, folders)
+    await kvPut(STORAGE_KEYS.docsFolders, plainSnapshot(folders))
     await kvPut(STORAGE_KEYS.docsFolderTombstones, folderTombstones)
     for (const [id, content] of contents) await writeDoc(id, content)
     await kvDelete('moxie:doc')
@@ -250,7 +254,7 @@ export function createFolder(name) {
     updatedAt: Date.now()
   }
   folders = sortByCreatedAt([...folders, folder])
-  run(() => kvPut(STORAGE_KEYS.docsFolders, folders))
+  run(() => kvPut(STORAGE_KEYS.docsFolders, plainSnapshot(folders)))
   return folder
 }
 
@@ -260,13 +264,13 @@ export function renameFolder(id, name) {
   folders = sortByCreatedAt(
     folders.map((item) => (item.id === id ? { ...item, name: nextName, updatedAt: Date.now() } : item))
   )
-  run(() => kvPut(STORAGE_KEYS.docsFolders, folders))
+  run(() => kvPut(STORAGE_KEYS.docsFolders, plainSnapshot(folders)))
   return [...folders]
 }
 
 export function deleteFolder(list, id) {
   folders = folders.filter((item) => item.id !== id)
-  run(() => kvPut(STORAGE_KEYS.docsFolders, folders))
+  run(() => kvPut(STORAGE_KEYS.docsFolders, plainSnapshot(folders)))
   addFolderTombstone(id)
   docs = list.map((item) => (item.folderId === id ? { ...item, folderId: null } : item))
   persistIndex()
@@ -325,7 +329,7 @@ export function addFolderTombstone(id) {
 
 export function setFolders(list) {
   folders = sortByCreatedAt(list)
-  run(() => kvPut(STORAGE_KEYS.docsFolders, folders))
+  run(() => kvPut(STORAGE_KEYS.docsFolders, plainSnapshot(folders)))
 }
 
 export function getCurrentId() {

@@ -1,4 +1,4 @@
-import { commandsCtx } from '@milkdown/kit/core'
+import { commandsCtx, editorViewCtx } from '@milkdown/kit/core'
 import {
   blockquoteSchema,
   bulletListSchema,
@@ -11,7 +11,6 @@ import {
   paragraphSchema,
   setBlockTypeCommand,
   toggleInlineCodeCommand,
-  toggleLinkCommand,
   turnIntoTextCommand,
   wrapInBlockquoteCommand,
   wrapInBulletListCommand,
@@ -19,6 +18,7 @@ import {
   wrapInOrderedListCommand
 } from '@milkdown/kit/preset/commonmark'
 import { insertTableCommand, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm'
+import { toggleLinkCommand } from '@milkdown/kit/component/link-tooltip'
 import { $useKeymap } from '@milkdown/kit/utils'
 import { toggleMark } from '@milkdown/kit/prose/commands'
 import { liftTarget } from '@milkdown/kit/prose/transform'
@@ -28,10 +28,10 @@ function call(ctx, command, payload) {
   return payload === undefined ? commands.call(command.key) : commands.call(command.key, payload)
 }
 
-function findParent(selection, nodeType) {
-  for (let depth = selection.$from.depth; depth > 0; depth -= 1) {
-    const node = selection.$from.node(depth)
-    if (node.type === nodeType) return { node, pos: selection.$from.before(depth) }
+function findParent($from, nodeType) {
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const node = $from.node(depth)
+    if (node.type === nodeType) return { node, pos: $from.before(depth) }
   }
   return null
 }
@@ -55,6 +55,37 @@ function convertList(state, parent, listType, itemType) {
   return transaction
 }
 
+function typoraHeadingShortcut(level) {
+  return /Mac/i.test(navigator.platform) ? `Mod-${level}` : `Ctrl-Alt-${level}`
+}
+
+export function handleCodeMirrorTyporaShortcut(editor, event) {
+  if (!(event.target instanceof Element) || !event.target.closest('.cm-content')) return false
+  const key = event.key.toLowerCase()
+  const mod = event.metaKey || event.ctrlKey
+  if (!mod || !event.shiftKey || (key !== 'k' && key !== 'm')) return false
+
+  const ctx = editor.ctx
+  const view = ctx.get(editorViewCtx)
+  const codeBlock = codeBlockSchema.type(ctx)
+  const parent = view.state.selection.$from.parent
+  if (parent.type !== codeBlock) return false
+
+  const isLatex = parent.attrs.language === 'latex'
+  const shouldExit = key === 'k' || isLatex
+  const handled = call(ctx, setBlockTypeCommand, {
+    nodeType: shouldExit ? paragraphSchema.type(ctx) : codeBlock,
+    attrs: shouldExit ? null : { language: 'latex' }
+  })
+  if (!handled) return false
+
+  // CodeMirror 会消费内部键盘事件；在捕获阶段交回同一个 ProseMirror 命令。
+  event.preventDefault()
+  event.stopPropagation()
+  view.focus()
+  return true
+}
+
 /** 退出引用：与目标站一致，把 blockquote 内容提升一级。 */
 function exitBlockquote(state, dispatch) {
   const range = state.selection.$from.blockRange(state.selection.$to)
@@ -66,31 +97,31 @@ function exitBlockquote(state, dispatch) {
 
 const typoraShortcuts = $useKeymap('typoraShortcuts', {
   TyporaParagraph: {
-    shortcuts: 'Mod-0',
+    shortcuts: typoraHeadingShortcut(0),
     command: (ctx) => () => call(ctx, turnIntoTextCommand)
   },
   TyporaHeading1: {
-    shortcuts: 'Mod-1',
+    shortcuts: typoraHeadingShortcut(1),
     command: (ctx) => () => call(ctx, wrapInHeadingCommand, 1)
   },
   TyporaHeading2: {
-    shortcuts: 'Mod-2',
+    shortcuts: typoraHeadingShortcut(2),
     command: (ctx) => () => call(ctx, wrapInHeadingCommand, 2)
   },
   TyporaHeading3: {
-    shortcuts: 'Mod-3',
+    shortcuts: typoraHeadingShortcut(3),
     command: (ctx) => () => call(ctx, wrapInHeadingCommand, 3)
   },
   TyporaHeading4: {
-    shortcuts: 'Mod-4',
+    shortcuts: typoraHeadingShortcut(4),
     command: (ctx) => () => call(ctx, wrapInHeadingCommand, 4)
   },
   TyporaHeading5: {
-    shortcuts: 'Mod-5',
+    shortcuts: typoraHeadingShortcut(5),
     command: (ctx) => () => call(ctx, wrapInHeadingCommand, 5)
   },
   TyporaHeading6: {
-    shortcuts: 'Mod-6',
+    shortcuts: typoraHeadingShortcut(6),
     command: (ctx) => () => call(ctx, wrapInHeadingCommand, 6)
   },
   TyporaInlineCode: {
@@ -151,14 +182,14 @@ const typoraShortcuts = $useKeymap('typoraShortcuts', {
     command: (ctx) => () => call(ctx, insertTableCommand, { row: 3, col: 3 })
   },
   TyporaOrderedList: {
-    shortcuts: 'Mod-Shift-[',
+    shortcuts: ['Mod-Shift-[', 'Mod-Shift-{'],
     command: (ctx) => (state, dispatch) => {
       const ordered = orderedListSchema.type(ctx)
       const bullet = bulletListSchema.type(ctx)
       const item = listItemSchema.type(ctx)
       const parent = findParent(state.selection.$from, ordered) ?? findParent(state.selection.$from, bullet)
-  if (parent?.node.type === ordered) {
-    return call(ctx, liftListItemCommand)
+      if (parent?.node.type === ordered) {
+        return call(ctx, liftListItemCommand)
       }
       if (parent) {
         if (!dispatch) return true
@@ -169,7 +200,7 @@ const typoraShortcuts = $useKeymap('typoraShortcuts', {
     }
   },
   TyporaBulletList: {
-    shortcuts: 'Mod-Shift-]',
+    shortcuts: ['Mod-Shift-]', 'Mod-Shift-}'],
     command: (ctx) => (state, dispatch) => {
       const ordered = orderedListSchema.type(ctx)
       const bullet = bulletListSchema.type(ctx)
