@@ -1,0 +1,466 @@
+/*
+ * 墨写对 Milkdown Crepe 的 Typora 风格覆盖。
+ * 这些规则来自目标站点构建产物中的自定义层，保持选择器与数值一致。
+ */
+body .milkdown {
+  --crepe-font-title:
+    'Open Sans', 'Clear Sans', 'Helvetica Neue', Helvetica, Arial, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI Emoji', 'SF Pro', sans-serif;
+  --crepe-font-default:
+    'Open Sans', 'Clear Sans', 'Helvetica Neue', Helvetica, Arial, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI Emoji', 'SF Pro', sans-serif;
+  --crepe-font-code:
+    ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace;
+  --crepe-base-font-size: 16px;
+  --typora-text-color: #333333;
+  --typora-muted-color: #777777;
+  --typora-border-color: #dfe2e5;
+  --typora-heading-border-color: #eeeeee;
+  --typora-code-border-color: #e7eaed;
+  --typora-code-background: #f8f8f8;
+  --typora-inline-code-background: #f3f4f4;
+  --typora-link-color: #4183c4;
+  --typora-language-color: #b4654d;
+  --code-syntax-keyword: #cf222e;
+  --code-syntax-comment: #57606a;
+  --code-syntax-string: #0a3069;
+  --code-syntax-number: #0550ae;
+  --code-syntax-function: #8250df;
+  --code-syntax-property: #0550ae;
+  --code-syntax-type: #953800;
+  --code-syntax-operator: #cf222e;
+  --code-syntax-variable: #24292f;
+  --code-syntax-invalid: #a40e26;
+  --crepe-color-background: transparent;
+  --crepe-color-on-background: #333333;
+  --crepe-color-surface: #ffffff;
+  --crepe-color-surface-low: #f8f8f8;
+  --crepe-color-on-surface: #333333;
+  --crepe-color-on-surface-variant: #777777;
+  --crepe-color-outline: #dfe2e5;
+  --crepe-color-primary: #4183c4;
+  --crepe-color-secondary: #e7eaed;
+  --crepe-color-on-secondary: #333333;
+  --crepe-color-inverse: #333333;
+  --crepe-color-on-inverse: #fafafa;
+  --crepe-color-inline-code: #333333;
+  --crepe-color-hover: rgba(51, 51, 51, 0.05);
+  --crepe-color-selected: rgba(51, 51, 51, 0.1);
+  --crepe-color-inline-area: #f3f4f4;
+}
+
+html.dark body .milkdown {
+  --typora-text-color: #ededed;
+  --typora-muted-color: #9a9a9a;
+  --typora-border-color: #3d444d;
+  --typora-heading-border-color: #2b2b2b;
+  --typora-code-border-color: #30363d;
+  --typora-code-background: #161b22;
+  --typora-inline-code-background: #1c2128;
+  --typora-link-color: #6aa5df;
+  --typora-language-color: #d08a73;
+  --code-syntax-keyword: #ff7b72;
+  --code-syntax-comment: #9198a1;
+  --code-syntax-string: #a5d6ff;
+  --code-syntax-number: #79c0ff;
+  --code-syntax-function: #d2a8ff;
+  --code-syntax-property: #79c0ff;
+  --code-syntax-type: #ffa657;
+  --code-syntax-operator: #ff7b72;
+  --code-syntax-variable: #e6edf3;
+  --code-syntax-invalid: #f85149;
+  --crepe-color-background: transparent;
+  --crepe-color-on-background: #ededed;
+  --crepe-color-surface: #141414;
+  --crepe-color-surface-low: #1c1c1c;
+  --crepe-color-on-surface: #ededed;
+  --crepe-color-on-surface-variant: #9a9a9a;
+  --crepe-color-outline: #2b2b2b;
+  --crepe-color-primary: #ededed;
+  --crepe-color-secondary: #2b2b2b;
+  --crepe-color-on-secondary: #ededed;
+  --crepe-color-inverse: #ededed;
+  --crepe-color-on-inverse: #0a0a0a;
+  --crepe-color-inline-code: #ededed;
+  --crepe-color-hover: rgba(255, 255, 255, 0.07);
+  --crepe-color-selected: rgba(255, 255, 255, 0.14);
+  --crepe-color-inline-area: #1f1f1f;
+}
+
+.crepe-host {
+  height: 100%;
+}
+
+.crepe-host .milkdown {
+  background: transparent;
+  color: var(--typora-text-color);
+  font-family: var(--crepe-font-default);
+  line-height: 1.6;
+}
+
+.crepe-host .milkdown .ProseMirror {
+  padding: 56px 32px 30vh;
+  outline: none;
+}
+
+.crepe-host .milkdown :is(.milkdown-code-block, .milkdown-image-inline, .milkdown-image-block)
+  input {
+  caret-color: #0a0a0a;
+}
+
+html.dark
+  .crepe-host
+  .milkdown
+  :is(.milkdown-code-block, .milkdown-image-inline, .milkdown-image-block)
+  input {
+  caret-color: #ededed;
+}
+
+.crepe-host .milkdown .ProseMirror-focused {
+  --prosemirror-virtual-cursor-color: var(--crepe-color-on-background);
+}
+
+.crepe-host .milkdown .milkdown-code-block .cm-cursor {
+  border-left-color: var(--crepe-color-on-background);
+}
+
+.crepe-host
+  .milkdown
+  .ProseMirror
+  .prosemirror-virtual-cursor:not(.prosemirror-virtual-cursor-left):not(
+    .prosemirror-virtual-cursor-right
+  ) {
+  border-left-width: 1.2px;
+  margin-left: -0.6px;
+  transform: none;
+}
+
+.crepe-host .milkdown .ProseMirror-focused .prosemirror-virtual-cursor-animation {
+  animation: moxie-code-caret-blink 1.2s steps(1) infinite;
+  animation-delay: 0s;
+}
+
+@keyframes moxie-code-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  to {
+    opacity: 0;
+  }
+}
+
+.crepe-host .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+  color: var(--typora-text-color);
+  font-family: var(--crepe-font-default);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+  cursor: text;
+}
+
+.crepe-host .milkdown .ProseMirror h1 {
+  border-bottom: 1px solid var(--typora-heading-border-color);
+  font-size: 2.25em;
+  line-height: 1.2;
+}
+
+.crepe-host .milkdown .ProseMirror h2 {
+  border-bottom: 1px solid var(--typora-heading-border-color);
+  font-size: 1.75em;
+  line-height: 1.225;
+}
+
+.crepe-host .milkdown .ProseMirror h3 {
+  font-size: 1.5em;
+  line-height: 1.43;
+}
+
+.crepe-host .milkdown .ProseMirror h4 {
+  font-size: 1.25em;
+}
+
+.crepe-host .milkdown .ProseMirror h5,
+.crepe-host .milkdown .ProseMirror h6 {
+  font-size: 1em;
+}
+
+.crepe-host .milkdown .ProseMirror h6 {
+  color: var(--typora-muted-color);
+}
+
+.crepe-host .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) code {
+  font-size: inherit;
+}
+
+.crepe-host .milkdown .ProseMirror :is(p, blockquote, dl, table) {
+  margin: 0.8em 0;
+}
+
+.crepe-host .milkdown .ProseMirror p {
+  padding: 0;
+  line-height: 1.6;
+}
+
+.crepe-host .milkdown .ProseMirror li {
+  line-height: var(--mx-line-height, 1.8);
+}
+
+.crepe-host .milkdown .ProseMirror a {
+  color: var(--typora-link-color);
+}
+
+.crepe-host .milkdown .ProseMirror hr {
+  box-sizing: content-box;
+  height: 2px;
+  margin: 16px 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #e7e7e7;
+}
+
+html.dark .crepe-host .milkdown .ProseMirror hr {
+  background: var(--typora-border-color);
+}
+
+.crepe-host .milkdown .milkdown-list-item-block li {
+  gap: 6px;
+}
+
+.crepe-host .milkdown .milkdown-list-item-block li .children > .content-dom > p {
+  margin: 0;
+  padding: 4px 0;
+  line-height: var(--mx-line-height, 1.8);
+}
+
+.crepe-host .milkdown .milkdown-list-item-block li .label-wrapper {
+  height: calc(1em * var(--mx-line-height, 1.8) + 8px);
+  padding: 4px 0;
+  color: var(--crepe-color-on-background);
+}
+
+.crepe-host .milkdown .milkdown-list-item-block li .label-wrapper .label {
+  height: auto;
+  padding: 0;
+  line-height: var(--mx-line-height, 1.8);
+}
+
+.crepe-host .milkdown .milkdown-list-item-block li .label-wrapper svg {
+  fill: var(--crepe-color-on-background);
+}
+
+.crepe-host .milkdown .ProseMirror blockquote {
+  box-sizing: border-box;
+  padding: 0 15px;
+  border-left: 4px solid var(--typora-border-color);
+  color: var(--typora-muted-color);
+}
+
+.crepe-host .milkdown .ProseMirror blockquote:before {
+  display: none;
+}
+
+.crepe-host .milkdown .ProseMirror blockquote blockquote {
+  padding-right: 0;
+}
+
+.crepe-host .milkdown .milkdown-table-block {
+  margin: 0;
+}
+
+.crepe-host .milkdown .milkdown-table-block table {
+  padding: 0;
+  word-break: normal;
+}
+
+.crepe-host .milkdown .milkdown-table-block tr {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--typora-border-color);
+}
+
+.crepe-host .milkdown .milkdown-table-block tr:nth-child(2n),
+.crepe-host .milkdown .milkdown-table-block thead {
+  background: var(--typora-code-background);
+}
+
+.crepe-host .milkdown .milkdown-table-block th,
+.crepe-host .milkdown .milkdown-table-block td {
+  margin: 0;
+  padding: 6px 13px;
+  border: 1px solid var(--typora-border-color);
+}
+
+.crepe-host .milkdown .milkdown-table-block th {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.crepe-host .milkdown .milkdown-table-block :is(th, td) p {
+  margin: 0;
+  padding: 0;
+}
+
+.crepe-host .milkdown .ProseMirror code {
+  display: inline;
+  padding: 0 2px;
+  border: 1px solid var(--typora-code-border-color);
+  border-radius: 3px;
+  background: var(--typora-inline-code-background);
+  color: var(--typora-text-color);
+  font-family: var(--crepe-font-code);
+  font-size: 0.9em;
+  line-height: inherit;
+}
+
+.crepe-host .milkdown .milkdown-code-block {
+  margin: 15px 0;
+  padding: 8px 4px 6px;
+  border: 1px solid var(--typora-code-border-color);
+  border-radius: 3px;
+  background: var(--typora-code-background);
+  color: var(--typora-text-color);
+}
+
+.crepe-host .milkdown .milkdown-code-block .cm-editor {
+  background: transparent;
+  font-size: 0.9em;
+}
+
+.crepe-host .milkdown .milkdown-code-block .cm-scroller {
+  font-family: var(--crepe-font-code);
+  line-height: 1.45;
+}
+
+.crepe-host .milkdown .milkdown-code-block .cm-content {
+  padding: 4px;
+  color: var(--typora-text-color);
+}
+
+.crepe-host .milkdown .milkdown-code-block .cm-gutters {
+  display: none;
+  background: transparent;
+}
+
+.crepe-host .milkdown .milkdown-code-block .cm-panels,
+.crepe-host .milkdown .milkdown-code-block .cm-panel {
+  background: var(--typora-code-background);
+  color: var(--typora-text-color);
+}
+
+.crepe-host .milkdown .milkdown-code-block code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.crepe-host .milkdown .milkdown-code-block .tools .language-button {
+  border: 1px solid var(--typora-code-border-color);
+  border-radius: 3px;
+  background: var(--typora-code-background);
+  color: var(--typora-language-color);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.crepe-host .milkdown .milkdown-code-block .tools .tools-button-group button,
+.crepe-host .milkdown .milkdown-code-block .tools .tools-button-group button:first-child,
+.crepe-host .milkdown .milkdown-code-block .tools .tools-button-group button:last-child {
+  border-radius: 3px;
+  font-weight: 400;
+  opacity: 1;
+}
+
+.crepe-host .milkdown .milkdown-code-block .language-picker {
+  border-top: 1px solid var(--typora-heading-border-color);
+  box-shadow: 0 1px 1px #001c244d;
+}
+
+.crepe-host .milkdown span[data-type='math_inline'] {
+  background: var(--typora-code-background);
+}
+
+.crepe-host .milkdown .moxie-markdown-syntax {
+  color: #a7a7a7;
+  opacity: 1;
+  font-family: var(--crepe-font-code);
+  font-size: 0.85em;
+  font-style: normal;
+  font-weight: 400;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  text-decoration: none;
+  white-space: pre-wrap;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+.crepe-host .milkdown .ProseMirror:not(:focus-within) .moxie-markdown-syntax {
+  display: none;
+}
+
+.crepe-host .milkdown .moxie-markdown-block-syntax {
+  font-size: 0.75em;
+}
+
+html:not(.moxie-selection-toolbar-enabled) .crepe-host .milkdown .milkdown-toolbar,
+.crepe-host .milkdown.moxie-toolbar-pointer-down .milkdown-toolbar {
+  display: none;
+}
+
+@media print {
+  html {
+    font-size: 13px;
+  }
+
+  .crepe-host .milkdown .milkdown-code-block {
+    -moz-column-break-inside: avoid;
+    break-inside: avoid;
+    word-wrap: break-word;
+  }
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.milkdown .ProseMirror *::selection {
+  background: var(--crepe-color-selected);
+}
+
+.milkdown .ProseMirror li.ProseMirror-selectednode ::selection,
+.milkdown .ProseMirror li.ProseMirror-selectednode::selection,
+.milkdown .ProseMirror .ProseMirror-selectednode ::selection,
+.milkdown .ProseMirror .ProseMirror-selectednode::selection,
+.milkdown .ProseMirror[data-dragging='true'] .ProseMirror-selectednode,
+.milkdown .ProseMirror[data-dragging='true']::selection,
+.milkdown .ProseMirror[data-dragging='true'] *::selection {
+  background: transparent;
+}
+
+.milkdown .ProseMirror[data-dragging='true'] input::selection {
+  background: var(--crepe-color-selected);
+}
+
+.milkdown .milkdown-image-inline.selected :not(input)::selection,
+.milkdown
+  .milkdown-image-inline
+  .empty-image-inline
+  .link-importer
+  .placeholder
+  :not(input)::selection,
+.milkdown .milkdown-image-block.selected :not(input)::selection,
+.milkdown .milkdown-image-block .image-edit .link-importer .placeholder :not(input)::selection,
+.milkdown .milkdown-table-block .selectedCell ::selection {
+  background: transparent;
+}

@@ -1,0 +1,32 @@
+{
+  "name": "markdown-editor",
+  "version": "1.0.0",
+  "description": "墨写 · Markdown 编辑器 - 所见即所得的 Markdown 编辑器",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@milkdown/crepe": "^7.23.0",
+    "@milkdown/kit": "^7.23.0",
+    "dexie": "^3.2.0",
+    "highlight.js": "^11.9.0",
+    "katex": "^0.16.9",
+    "lucide-vue-next": "^0.344.0",
+    "marked": "^12.0.0",
+    "pinia": "^2.1.0",
+    "reka-ui": "^2.11.0",
+    "tailwindcss-animate": "^1.0.7",
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.33",
+    "sass": "^1.71.0",
+    "tailwindcss": "^3.4.17",
+    "vite": "^5.1.0"
+  }
+}
