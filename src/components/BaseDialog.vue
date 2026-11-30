@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 
 /**
@@ -12,13 +12,21 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, required: true },
   description: { type: String, default: '' },
-  widthClass: { type: String, default: 'max-w-md' }
+  widthClass: { type: String, default: 'max-w-md' },
+  maxWidth: { type: String, default: '' }
 })
 
 const emit = defineEmits(['update:open'])
 
 const panelRef = ref(null)
 let previouslyFocused = null
+
+const panelStyle = computed(() => {
+  if (!props.maxWidth) return undefined
+  return {
+    maxWidth: props.maxWidth
+  }
+})
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -89,6 +97,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           ref="panelRef"
           class="dialog-panel"
           :class="widthClass"
+          :style="panelStyle"
           role="dialog"
           aria-modal="true"
           aria-labelledby="mx-dialog-title"

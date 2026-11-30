@@ -18,6 +18,7 @@ import CrepeEditor from './components/CrepeEditor.vue'
 import StatusBar from './components/StatusBar.vue'
 import PluginMenu from './components/PluginMenu.vue'
 import ExportMenu from './components/ExportMenu.vue'
+import ExportPreviewDialog from './components/ExportPreviewDialog.vue'
 import ThemeSheet from './components/ThemeSheet.vue'
 import ImageBedDialog from './components/ImageBedDialog.vue'
 import WebDavDialog from './components/WebDavDialog.vue'
@@ -82,6 +83,11 @@ const theme = ref(loadTheme())
 const themeOpen = ref(false)
 const imageBedOpen = ref(false)
 const webDavOpen = ref(false)
+const exportPreviewOpen = ref(false)
+const exportPreviewTarget = ref('')
+const exportPreviewHtml = ref('')
+const exportPreviewLoading = ref(false)
+const exportPreviewError = ref('')
 const syncing = ref(false)
 const savedAt = ref(null)
 const saveFailed = ref(false)
@@ -148,6 +154,12 @@ const outline = computed(() => extractOutline(content.value))
 const stats = computed(() => computeStats(content.value))
 const currentDoc = computed(() => docs.value.find((doc) => doc.id === currentId.value))
 const title = computed(() => currentDoc.value?.title ?? titleFromMarkdown(content.value))
+const exportPreviewDevice = computed(() => theme.value.exportStyle?.previewDevice || 'web')
+const exportPreviewPlatformLabel = computed(() => {
+  if (exportPreviewTarget.value === 'toutiao') return '今日头条'
+  if (exportPreviewTarget.value === 'wechat') return '微信公众号'
+  return '平台'
+})
 
 watch(
   dark,
@@ -177,6 +189,18 @@ watch(content, (markdown) => {
   registry.emitDocChanged(markdown)
   scheduleSave(markdown)
 })
+
+watch(
+  () => [
+    theme.value.exportStyle?.toutiaoStyleId,
+    theme.value.exportStyle?.wechatStyleId,
+    theme.value.exportStyle?.wechatCodeThemeId
+  ],
+  () => {
+    if (!exportPreviewOpen.value || !exportPreviewTarget.value) return
+    void refreshExportPreview()
+  }
+)
 
 function scheduleSave(markdown) {
   clearTimeout(saveTimer)
@@ -374,26 +398,87 @@ async function exportHtml() {
   }
 }
 
-async function exportToutiaoHtml() {
-  try {
-    const html = await buildToutiaoExportHtml(title.value, content.value)
-    downloadBlob(`${title.value}-今日头条.html`, html, 'text/html')
-  } catch (error) {
-    toast.error('今日头条 HTML 导出失败', {
-      description: error instanceof Error ? error.message : '请稍后重试。'
+async function buildPlatformExportHtml(platform) {
+  const exportStyle = theme.value.exportStyle || {}
+
+  if (platform === 'toutiao') {
+    return buildToutiaoExportHtml(title.value, content.value, {
+      styleId: exportStyle.toutiaoStyleId
     })
+  }
+
+  if (platform === 'wechat') {
+    return buildWechatExportHtml(title.value, content.value, {
+      styleId: exportStyle.wechatStyleId,
+      codeThemeId: exportStyle.wechatCodeThemeId
+    })
+  }
+
+  throw new Error('不支持的导出平台')
+}
+
+async function refreshExportPreview() {
+  if (!exportPreviewTarget.value) return
+
+  exportPreviewLoading.value = true
+  exportPreviewError.value = ''
+  try {
+    exportPreviewHtml.value = await buildPlatformExportHtml(exportPreviewTarget.value)
+  } catch (error) {
+    exportPreviewHtml.value = ''
+    exportPreviewError.value = error instanceof Error ? error.message : '预览生成失败，请稍后重试。'
+  } finally {
+    exportPreviewLoading.value = false
   }
 }
 
-async function exportWechatHtml() {
-  try {
-    const html = await buildWechatExportHtml(title.value, content.value)
-    downloadBlob(`${title.value}-微信公众号.html`, html, 'text/html')
-  } catch (error) {
-    toast.error('微信公众号 HTML 导出失败', {
-      description: error instanceof Error ? error.message : '请稍后重试。'
-    })
+function setExportPreviewOpen(value) {
+  exportPreviewOpen.value = value
+  if (value) return
+
+  exportPreviewTarget.value = ''
+  exportPreviewHtml.value = ''
+  exportPreviewError.value = ''
+  exportPreviewLoading.value = false
+}
+
+function setExportPreviewDevice(device) {
+  theme.value = {
+    ...theme.value,
+    exportStyle: {
+      ...theme.value.exportStyle,
+      previewDevice: device
+    }
   }
+}
+
+async function openExportPreview(platform) {
+  exportPreviewTarget.value = platform
+  exportPreviewOpen.value = true
+  await refreshExportPreview()
+}
+
+function confirmExportPreview() {
+  if (!exportPreviewHtml.value || !exportPreviewTarget.value) return
+
+  if (exportPreviewTarget.value === 'toutiao') {
+    downloadBlob(`${title.value}-今日头条.html`, exportPreviewHtml.value, 'text/html')
+    toast('已导出今日头条 HTML')
+    return
+  }
+
+  if (exportPreviewTarget.value === 'wechat') {
+    downloadBlob(`${title.value}-微信公众号.html`, exportPreviewHtml.value, 'text/html')
+    toast('已导出微信公众号 HTML')
+  }
+}
+
+async function exportToutiaoHtml() {
+  await openExportPreview('toutiao')
+}
+
+async function exportWechatHtml() {
+  await openExportPreview('wechat')
 }
 
 async function exportPdf() {
@@ -686,6 +771,18 @@ onBeforeUnmount(() => {
       :dark="dark"
       @update:open="themeOpen = $event"
       @change="theme = $event"
+    />
+    <ExportPreviewDialog
+      :open="exportPreviewOpen"
+      :platform-label="exportPreviewPlatformLabel"
+      :html="exportPreviewHtml"
+      :loading="exportPreviewLoading"
+      :error="exportPreviewError"
+      :device="exportPreviewDevice"
+      @update:open="setExportPreviewOpen"
+      @update:device="setExportPreviewDevice"
+      @refresh="refreshExportPreview"
+      @confirm-export="confirmExportPreview"
     />
   </div>
 </template>

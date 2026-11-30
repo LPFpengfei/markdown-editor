@@ -15,6 +15,11 @@ import {
   hasCustomTypo,
   resolveThemeColors
 } from '../lib/theme.js'
+import {
+  TOUTIAO_EXPORT_STYLE_OPTIONS,
+  WECHAT_EXPORT_CODE_THEME_OPTIONS,
+  WECHAT_EXPORT_STYLE_OPTIONS
+} from '../lib/markdown.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -34,6 +39,18 @@ const description = computed(
 )
 
 const fontOptions = FONT_STACKS.map((font) => ({ value: font.id, label: font.name }))
+const toutiaoStyleOptions = TOUTIAO_EXPORT_STYLE_OPTIONS.map((item) => ({
+  value: item.id,
+  label: item.label
+}))
+const wechatStyleOptions = WECHAT_EXPORT_STYLE_OPTIONS.map((item) => ({
+  value: item.id,
+  label: item.label
+}))
+const wechatCodeThemeOptions = WECHAT_EXPORT_CODE_THEME_OPTIONS.map((item) => ({
+  value: item.id,
+  label: item.label
+}))
 
 const sliders = computed(() => [
   {
@@ -98,6 +115,15 @@ function updateTypo(key, value) {
   patchTheme({ typo: { ...props.theme.typo, [key]: value } })
 }
 
+function updateExportStyle(key, value) {
+  patchTheme({
+    exportStyle: {
+      ...props.theme.exportStyle,
+      [key]: value
+    }
+  })
+}
+
 function resetTypo() {
   patchTheme({ typo: { ...DEFAULT_TYPO } })
 }
@@ -115,7 +141,7 @@ function resetTypo() {
   >
     <div class="flex flex-col gap-6 px-4 pb-8">
       <section class="flex flex-col gap-2">
-        <UiLabel>预设主题</UiLabel>
+        <UiLabel>普通样式</UiLabel>
         <div class="grid grid-cols-2 gap-2">
           <button
             v-for="preset in THEME_PRESETS"
@@ -143,6 +169,43 @@ function resetTypo() {
             </span>
             <span class="text-xs">{{ preset.name }}</span>
           </button>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <UiLabel>今日头条样式</UiLabel>
+        <UiSelect
+          class="w-full"
+          aria-label="今日头条导出样式"
+          :model-value="theme.exportStyle.toutiaoStyleId"
+          :options="toutiaoStyleOptions"
+          @update:model-value="updateExportStyle('toutiaoStyleId', $event)"
+        />
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <UiLabel>微信样式</UiLabel>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-sm text-muted-foreground">排版风格</span>
+          <UiSelect
+            class="w-full"
+            aria-label="微信导出排版风格"
+            :model-value="theme.exportStyle.wechatStyleId"
+            :options="wechatStyleOptions"
+            @update:model-value="updateExportStyle('wechatStyleId', $event)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-sm text-muted-foreground">代码主题</span>
+          <UiSelect
+            class="w-full"
+            aria-label="微信导出代码主题"
+            :model-value="theme.exportStyle.wechatCodeThemeId"
+            :options="wechatCodeThemeOptions"
+            @update:model-value="updateExportStyle('wechatCodeThemeId', $event)"
+          />
         </div>
       </section>
 

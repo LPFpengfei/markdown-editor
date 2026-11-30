@@ -8,11 +8,378 @@ const WORD_RE = /[A-Za-z0-9À-ɏ]+/g
 const KATEX_FONT_SOURCE_RE =
   /src:url\(fonts\/(KaTeX_[^)]+\.woff2)\) format\("woff2"\),url\(fonts\/[^)]+\) format\("woff"\),url\(fonts\/[^)]+\) format\("truetype"\)/g
 
-const TOUTIAO_EXPORT_CSS = `#wenyan { line-height: 1.75; font-size: 16px; }
+export const DEFAULT_TOUTIAO_EXPORT_STYLE_ID = 'toutiao_default'
+export const DEFAULT_WECHAT_EXPORT_STYLE_ID = 'wechat_default'
+export const DEFAULT_WECHAT_CODE_THEME_ID = 'wechat_mac_dark'
+
+const TOUTIAO_STYLE_PRESET_LIST = Object.freeze([
+  {
+    id: DEFAULT_TOUTIAO_EXPORT_STYLE_ID,
+    label: '默认',
+    vars: {
+      '--tt-page-bg': '#fafafa',
+      '--tt-card-bg': '#ffffff',
+      '--tt-text': '#1f2937',
+      '--tt-heading': '#111827',
+      '--tt-accent': '#ff403a',
+      '--tt-inline-code': '#1e6bb8',
+      '--tt-link': '#0069c2',
+      '--tt-quote-text': '#999999',
+      '--tt-quote-bar': '#f2f2f2',
+      '--tt-table-border': '#d8d8d8',
+      '--tt-code-bg': '#ffffff',
+      '--tt-code-border': '#e8e8e8',
+      '--tt-divider': '#e8e8e8'
+    }
+  },
+  {
+    id: 'toutiao_orange_heart',
+    label: 'Orange Heart',
+    vars: {
+      '--tt-page-bg': '#fff8f1',
+      '--tt-card-bg': '#ffffff',
+      '--tt-text': '#4a2f1b',
+      '--tt-heading': '#2f1d10',
+      '--tt-accent': '#ff8f3f',
+      '--tt-inline-code': '#c2410c',
+      '--tt-link': '#ea580c',
+      '--tt-quote-text': '#8f5c3b',
+      '--tt-quote-bar': '#fed7aa',
+      '--tt-table-border': '#fdba74',
+      '--tt-code-bg': '#fff7ed',
+      '--tt-code-border': '#fdba74',
+      '--tt-divider': '#fcd9bd'
+    }
+  },
+  {
+    id: 'toutiao_rainbow',
+    label: 'Rainbow',
+    vars: {
+      '--tt-page-bg': '#f8fafc',
+      '--tt-card-bg': 'linear-gradient(135deg, #ffffff 0%, #fef2f2 30%, #eff6ff 68%, #f0fdf4 100%)',
+      '--tt-text': '#1f2937',
+      '--tt-heading': '#111827',
+      '--tt-accent': '#ec4899',
+      '--tt-inline-code': '#7c3aed',
+      '--tt-link': '#2563eb',
+      '--tt-quote-text': '#6b7280',
+      '--tt-quote-bar': '#c4b5fd',
+      '--tt-table-border': '#d8b4fe',
+      '--tt-code-bg': '#ffffff',
+      '--tt-code-border': '#e5e7eb',
+      '--tt-divider': '#e5e7eb'
+    }
+  },
+  {
+    id: 'toutiao_lapis',
+    label: 'Lapis',
+    vars: {
+      '--tt-page-bg': '#f0f9ff',
+      '--tt-card-bg': '#ffffff',
+      '--tt-text': '#0f172a',
+      '--tt-heading': '#0b1f4a',
+      '--tt-accent': '#1d4ed8',
+      '--tt-inline-code': '#2563eb',
+      '--tt-link': '#1e40af',
+      '--tt-quote-text': '#334155',
+      '--tt-quote-bar': '#93c5fd',
+      '--tt-table-border': '#bfdbfe',
+      '--tt-code-bg': '#eff6ff',
+      '--tt-code-border': '#bfdbfe',
+      '--tt-divider': '#cbd5e1'
+    }
+  },
+  {
+    id: 'toutiao_pie',
+    label: 'Pie',
+    vars: {
+      '--tt-page-bg': '#fefce8',
+      '--tt-card-bg': '#fffdf6',
+      '--tt-text': '#3f3212',
+      '--tt-heading': '#1f2937',
+      '--tt-accent': '#eab308',
+      '--tt-inline-code': '#b45309',
+      '--tt-link': '#b45309',
+      '--tt-quote-text': '#7c6a35',
+      '--tt-quote-bar': '#fde68a',
+      '--tt-table-border': '#fde68a',
+      '--tt-code-bg': '#fff7cc',
+      '--tt-code-border': '#fcd34d',
+      '--tt-divider': '#fcd34d'
+    }
+  },
+  {
+    id: 'toutiao_maize',
+    label: 'Maize',
+    vars: {
+      '--tt-page-bg': '#fffbeb',
+      '--tt-card-bg': '#fffef7',
+      '--tt-text': '#3f2f0f',
+      '--tt-heading': '#422006',
+      '--tt-accent': '#d97706',
+      '--tt-inline-code': '#92400e',
+      '--tt-link': '#b45309',
+      '--tt-quote-text': '#7c5e2f',
+      '--tt-quote-bar': '#fcd34d',
+      '--tt-table-border': '#fcd34d',
+      '--tt-code-bg': '#fffbeb',
+      '--tt-code-border': '#fcd34d',
+      '--tt-divider': '#fcd34d'
+    }
+  },
+  {
+    id: 'toutiao_purple',
+    label: 'Purple',
+    vars: {
+      '--tt-page-bg': '#faf5ff',
+      '--tt-card-bg': '#ffffff',
+      '--tt-text': '#312e81',
+      '--tt-heading': '#4c1d95',
+      '--tt-accent': '#9333ea',
+      '--tt-inline-code': '#7e22ce',
+      '--tt-link': '#7e22ce',
+      '--tt-quote-text': '#6d28d9',
+      '--tt-quote-bar': '#d8b4fe',
+      '--tt-table-border': '#e9d5ff',
+      '--tt-code-bg': '#f5f3ff',
+      '--tt-code-border': '#e9d5ff',
+      '--tt-divider': '#e9d5ff'
+    }
+  },
+  {
+    id: 'toutiao_mint_cat',
+    label: '物理猫-薄荷',
+    vars: {
+      '--tt-page-bg': '#ecfeff',
+      '--tt-card-bg': '#f8fffe',
+      '--tt-text': '#164e63',
+      '--tt-heading': '#0f766e',
+      '--tt-accent': '#14b8a6',
+      '--tt-inline-code': '#0f766e',
+      '--tt-link': '#0f766e',
+      '--tt-quote-text': '#0f766e',
+      '--tt-quote-bar': '#99f6e4',
+      '--tt-table-border': '#99f6e4',
+      '--tt-code-bg': '#f0fdfa',
+      '--tt-code-border': '#99f6e4',
+      '--tt-divider': '#99f6e4'
+    }
+  }
+])
+
+const WECHAT_LAYOUT_PRESET_LIST = Object.freeze([
+  {
+    id: DEFAULT_WECHAT_EXPORT_STYLE_ID,
+    label: '默认（红）',
+    palette: {
+      heading: '#18181b',
+      text: '#27272a',
+      mutedText: '#71717a',
+      accent: '#d93829',
+      accentStrong: '#b91c1c',
+      border: '#e5e5e5',
+      surface: '#f7f7f7',
+      tableStripe: '#f7f7f7',
+      taskUnchecked: '#94a3b8'
+    }
+  },
+  {
+    id: 'wechat_blue',
+    label: '科技蓝',
+    palette: {
+      heading: '#0f172a',
+      text: '#1e293b',
+      mutedText: '#64748b',
+      accent: '#2563eb',
+      accentStrong: '#1d4ed8',
+      border: '#dbeafe',
+      surface: '#eff6ff',
+      tableStripe: '#f8fafc',
+      taskUnchecked: '#94a3b8'
+    }
+  },
+  {
+    id: 'wechat_green',
+    label: '青野绿',
+    palette: {
+      heading: '#14532d',
+      text: '#1f2937',
+      mutedText: '#4b5563',
+      accent: '#059669',
+      accentStrong: '#047857',
+      border: '#bbf7d0',
+      surface: '#f0fdf4',
+      tableStripe: '#f7fee7',
+      taskUnchecked: '#86efac'
+    }
+  },
+  {
+    id: 'wechat_gray',
+    label: '简约灰',
+    palette: {
+      heading: '#111827',
+      text: '#1f2937',
+      mutedText: '#6b7280',
+      accent: '#4b5563',
+      accentStrong: '#111827',
+      border: '#d1d5db',
+      surface: '#f3f4f6',
+      tableStripe: '#f9fafb',
+      taskUnchecked: '#9ca3af'
+    }
+  }
+])
+
+const WECHAT_CODE_THEME_PRESET_LIST = Object.freeze([
+  {
+    id: DEFAULT_WECHAT_CODE_THEME_ID,
+    label: 'Mac 深色',
+    panelBg: '#18181b',
+    panelBorder: '#18181b',
+    barBg: 'rgba(255,255,255,.06)',
+    barBorder: '#3f3f46',
+    barText: '#d4d4d8',
+    codeText: '#e4e4e7',
+    token: {
+      comment: '#a1a1aa',
+      string: '#86efac',
+      number: '#fbbf24',
+      keyword: '#f87171',
+      title: '#60a5fa',
+      builtin: '#67e8f9',
+      attr: '#f472b6',
+      variable: '#f8fafc',
+      type: '#c4b5fd',
+      punctuation: '#d4d4d8'
+    }
+  },
+  {
+    id: 'wechat_github',
+    label: 'GitHub',
+    panelBg: '#f6f8fa',
+    panelBorder: '#d0d7de',
+    barBg: '#eef2f6',
+    barBorder: '#d0d7de',
+    barText: '#57606a',
+    codeText: '#24292f',
+    token: {
+      comment: '#6e7781',
+      string: '#0a3069',
+      number: '#0550ae',
+      keyword: '#cf222e',
+      title: '#8250df',
+      builtin: '#953800',
+      attr: '#116329',
+      variable: '#24292f',
+      type: '#8250df',
+      punctuation: '#24292f'
+    }
+  },
+  {
+    id: 'wechat_monokai',
+    label: 'Monokai',
+    panelBg: '#272822',
+    panelBorder: '#3e3d32',
+    barBg: '#3e3d32',
+    barBorder: '#4b4b41',
+    barText: '#f8f8f2',
+    codeText: '#f8f8f2',
+    token: {
+      comment: '#75715e',
+      string: '#e6db74',
+      number: '#ae81ff',
+      keyword: '#f92672',
+      title: '#a6e22e',
+      builtin: '#66d9ef',
+      attr: '#fd971f',
+      variable: '#f8f8f2',
+      type: '#66d9ef',
+      punctuation: '#f8f8f2'
+    }
+  },
+  {
+    id: 'wechat_atom_one_dark',
+    label: 'Atom One Dark',
+    panelBg: '#282c34',
+    panelBorder: '#3a404a',
+    barBg: '#323842',
+    barBorder: '#3a404a',
+    barText: '#abb2bf',
+    codeText: '#abb2bf',
+    token: {
+      comment: '#5c6370',
+      string: '#98c379',
+      number: '#d19a66',
+      keyword: '#c678dd',
+      title: '#61afef',
+      builtin: '#56b6c2',
+      attr: '#e06c75',
+      variable: '#abb2bf',
+      type: '#e5c07b',
+      punctuation: '#abb2bf'
+    }
+  },
+  {
+    id: 'wechat_atom_one_light',
+    label: 'Atom One Light',
+    panelBg: '#fafafa',
+    panelBorder: '#e5e7eb',
+    barBg: '#f3f4f6',
+    barBorder: '#e5e7eb',
+    barText: '#4b5563',
+    codeText: '#111827',
+    token: {
+      comment: '#9ca3af',
+      string: '#15803d',
+      number: '#c2410c',
+      keyword: '#7c3aed',
+      title: '#2563eb',
+      builtin: '#0e7490',
+      attr: '#be123c',
+      variable: '#111827',
+      type: '#0369a1',
+      punctuation: '#111827'
+    }
+  },
+  {
+    id: 'wechat_theme',
+    label: '微信代码主题',
+    panelBg: '#f6ffed',
+    panelBorder: '#b7eb8f',
+    barBg: '#f0f9e8',
+    barBorder: '#b7eb8f',
+    barText: '#3f6600',
+    codeText: '#274d00',
+    token: {
+      comment: '#8c8c8c',
+      string: '#237804',
+      number: '#ad6800',
+      keyword: '#531dab',
+      title: '#1765ad',
+      builtin: '#08979c',
+      attr: '#cf1322',
+      variable: '#274d00',
+      type: '#096dd9',
+      punctuation: '#274d00'
+    }
+  }
+])
+
+const TOUTIAO_STYLE_PRESET_MAP = Object.freeze(Object.fromEntries(TOUTIAO_STYLE_PRESET_LIST.map((item) => [item.id, item])))
+const WECHAT_LAYOUT_PRESET_MAP = Object.freeze(Object.fromEntries(WECHAT_LAYOUT_PRESET_LIST.map((item) => [item.id, item])))
+const WECHAT_CODE_THEME_PRESET_MAP = Object.freeze(Object.fromEntries(WECHAT_CODE_THEME_PRESET_LIST.map((item) => [item.id, item])))
+
+export const TOUTIAO_EXPORT_STYLE_OPTIONS = Object.freeze(TOUTIAO_STYLE_PRESET_LIST.map(({ id, label }) => ({ id, label })))
+export const WECHAT_EXPORT_STYLE_OPTIONS = Object.freeze(WECHAT_LAYOUT_PRESET_LIST.map(({ id, label }) => ({ id, label })))
+export const WECHAT_EXPORT_CODE_THEME_OPTIONS = Object.freeze(
+  WECHAT_CODE_THEME_PRESET_LIST.map(({ id, label }) => ({ id, label }))
+)
+
+const TOUTIAO_EXPORT_CSS = `#wenyan { line-height: 1.75; font-size: 16px; color: var(--tt-text, #1f2937); }
 #wenyan * { box-sizing: border-box; }
 #wenyan h1, #wenyan h2, #wenyan h3, #wenyan h4, #wenyan h5, #wenyan h6, #wenyan p { margin: 1em 0px; }
-#wenyan h1, #wenyan h2, #wenyan h3, #wenyan h4, #wenyan h5, #wenyan h6 { font-size: 17px; line-height: 30px; margin-top: 20px; margin-bottom: 12px; position: relative; }
-#wenyan h1::before, #wenyan h2::before, #wenyan h3::before, #wenyan h4::before, #wenyan h5::before, #wenyan h6::before { content: ""; display: inline-block; vertical-align: 1px; width: 10px; height: 26px; margin-right: 6px; background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDEwIDI2IiBmaWxsPSJub25lIj4KICA8cGF0aCBkPSJNOS41IDYuNTY2NTlMNC40OTk5NCAxOS40MzI2TDAgMTkuNDMyNkw1LjAwMDA2IDYuNTY2NTlMOS41IDYuNTY2NTlaIiBmaWxsPSIjRkY0MDNBIi8+Cjwvc3ZnPgo="); background-repeat: no-repeat; background-size: cover; background-position-y: 8px; }
+#wenyan h1, #wenyan h2, #wenyan h3, #wenyan h4, #wenyan h5, #wenyan h6 { color: var(--tt-heading, #111827); font-size: 17px; line-height: 30px; margin-top: 20px; margin-bottom: 12px; position: relative; }
+#wenyan h1::before, #wenyan h2::before, #wenyan h3::before, #wenyan h4::before, #wenyan h5::before, #wenyan h6::before { content: ""; display: inline-block; vertical-align: -2px; width: 6px; height: 20px; margin-right: 8px; border-radius: 999px; background: var(--tt-accent, #ff403a); }
 #wenyan > ul, #wenyan > ol { padding-left: 1rem; }
 #wenyan ul, #wenyan ol { margin-left: 1rem; font-size: 0.9rem; }
 #wenyan ul { list-style-type: disc; }
@@ -20,59 +387,89 @@ const TOUTIAO_EXPORT_CSS = `#wenyan { line-height: 1.75; font-size: 16px; }
 #wenyan ol { list-style-type: decimal; }
 #wenyan img { max-width: 100%; height: auto; margin: 0px auto; display: block; }
 #wenyan table { margin-left: auto; margin-right: auto; border-collapse: collapse; table-layout: fixed; overflow: auto; border-spacing: 0px; font-size: 1em; overflow-wrap: break-word; word-break: break-all; }
-#wenyan table td, #wenyan table th { height: 40px; padding: 9px 12px; line-height: 22px; min-width: 88px; border: 1px solid rgb(216, 216, 216); vertical-align: top; }
-#wenyan blockquote { margin: 0px 0px 20px; padding: 0px 16px; position: relative; color: rgb(153, 153, 153); text-align: justify; }
-#wenyan blockquote::before { content: " "; left: 0px; position: absolute; width: 2px; height: 100%; background: rgb(242, 242, 242); }
-#wenyan p code { color: rgb(30, 107, 184); }
-#wenyan pre { border-radius: 3px; border: 1px solid rgb(232, 232, 232); line-height: 2; margin: 1em 0.5em; padding: 0.5em; font-size: 12px; }
+#wenyan table td, #wenyan table th { height: 40px; padding: 9px 12px; line-height: 22px; min-width: 88px; border: 1px solid var(--tt-table-border, #d8d8d8); vertical-align: top; }
+#wenyan blockquote { margin: 0px 0px 20px; padding: 0px 16px; position: relative; color: var(--tt-quote-text, #999999); text-align: justify; }
+#wenyan blockquote::before { content: " "; left: 0px; position: absolute; width: 2px; height: 100%; background: var(--tt-quote-bar, #f2f2f2); }
+#wenyan p code { color: var(--tt-inline-code, #1e6bb8); }
+#wenyan pre { border-radius: 3px; border: 1px solid var(--tt-code-border, #e8e8e8); background: var(--tt-code-bg, #ffffff); line-height: 2; margin: 1em 0.5em; padding: 0.5em; font-size: 12px; }
 #wenyan pre code { display: block; overflow-x: auto; margin: 0.5em; padding: 0px; }
-#wenyan hr { width: 100%; height: 1px; background-color: rgb(232, 232, 232); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; margin: 20px 0px; }
-#wenyan a { overflow-wrap: break-word; color: rgb(0, 105, 194); }
-#wenyan .footnote { color: rgb(0, 105, 194); }
+#wenyan hr { width: 100%; height: 1px; background-color: var(--tt-divider, #e8e8e8); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; margin: 20px 0px; }
+#wenyan a { overflow-wrap: break-word; color: var(--tt-link, #0069c2); }
+#wenyan .footnote { color: var(--tt-link, #0069c2); }
 #wenyan #footnotes p { display: flex; margin: 0px; font-size: 0.9em; }
 #wenyan .footnote-num { display: inline; width: 10%; }
 #wenyan .footnote-txt { display: inline; width: 90%; overflow-wrap: break-word; word-break: break-all; }`
 
-const WECHAT_STYLES = Object.freeze({
-  root: "max-width:100%;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue','Microsoft YaHei',Arial,sans-serif;color:#27272a;background-color:#ffffff;font-size:15px;line-height:1.8;text-align:left;word-break:break-word;overflow-wrap:break-word;",
-  h1: 'margin:26px 0 20px;padding:0 0 12px;font-size:21px;font-weight:700;line-height:1.5;color:#18181b;border-bottom:2px solid #d93829;text-align:left;letter-spacing:.4px;',
-  h2: 'margin:30px 0 16px;font-size:18px;font-weight:700;line-height:1.5;color:#18181b;letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;padding:0 0 9px;text-align:left;border-bottom:1px solid #e5e5e5;',
-  h2Badge: 'display:inline-block;margin-right:9px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.45;color:#ffffff;background-color:#d93829;border-radius:999px;vertical-align:1px;letter-spacing:.4px;',
-  h3: 'margin:22px 0 10px;padding-left:10px;font-size:16px;font-weight:700;line-height:1.5;color:#18181b;border-left:3px solid #d93829;text-align:left;letter-spacing:.3px;',
-  h4: 'margin:18px 0 8px;font-size:15px;font-weight:700;line-height:1.55;color:#18181b;text-align:left;letter-spacing:.3px;',
-  paragraph: 'margin:0 0 16px;font-size:15px;line-height:1.85;color:#27272a;text-align:justify;letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;',
-  paragraphCompact: 'margin:0;font-size:14px;line-height:1.8;color:#27272a;text-align:left;letter-spacing:.3px;',
-  blockquote: 'margin:20px 0;padding:14px 17px;background-color:#f7f7f7;border:1px solid #e5e5e5;border-left:4px solid #d93829;border-radius:8px;color:#27272a;font-size:14px;line-height:1.8;text-align:left;',
-  list: 'margin:0 0 16px;padding-left:22px;color:#27272a;text-align:left;',
-  listItem: 'margin:6px 0;font-size:15px;line-height:1.8;color:#27272a;text-align:left;letter-spacing:.3px;',
-  taskList: 'margin:0 0 16px;padding-left:4px;color:#27272a;text-align:left;list-style:none;',
-  taskItem: 'margin:6px 0;font-size:15px;line-height:1.8;color:#27272a;text-align:left;letter-spacing:.3px;list-style:none;',
-  taskChecked: 'color:#d93829;margin-right:6px;',
-  taskUnchecked: 'color:#94a3b8;margin-right:6px;',
-  strong: 'font-weight:700;color:#b91c1c;',
-  emphasis: 'font-style:italic;color:#27272a;',
-  deletion: 'text-decoration:line-through;color:#71717a;',
-  inlineCode: 'font-size:13.5px;line-height:1.6;color:#b91c1c;background-color:#f7f7f7;border:1px solid #e5e5e5;padding:2px 6px;margin:0 2px;border-radius:5px;word-break:break-word;',
-  hr: 'margin:28px 0;border:none;border-top:1px solid #e5e5e5;',
-  image: 'display:block;max-width:100%;height:auto;margin:14px auto;border-radius:8px;',
-  tableWrap: 'margin:20px 0;width:100%;overflow-x:auto;text-align:left;',
-  table: 'width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px;line-height:1.65;text-align:left;border-top:2px solid #18181b;border-bottom:1px solid #e5e5e5;',
-  th: 'padding:10px 12px;background-color:#f7f7f7;color:#18181b;font-weight:700;text-align:left;border:1px solid #e5e5e5;word-break:break-word;',
-  td: 'padding:9px 12px;border:1px solid #e5e5e5;color:#27272a;text-align:left;vertical-align:top;word-break:break-word;',
-  codePanel: 'margin:18px 0;width:100%;box-sizing:border-box;background-color:#18181b;border-radius:9px;overflow-x:auto;border:1px solid #18181b;text-align:left;',
-  codeBar: 'display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background-color:rgba(255,255,255,.06);border-bottom:1px solid #3f3f46;font-size:12px;line-height:1.5;color:#d4d4d8;text-align:left;',
-  codeDots: 'display:inline-flex;align-items:center;gap:6px;',
-  codeDotRed: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#ff5f57;',
-  codeDotYellow: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#febc2e;',
-  codeDotGreen: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#28c840;',
-  codeLang: 'font-size:11px;letter-spacing:1px;text-transform:uppercase;',
-  codeContent: 'display:block;margin:0;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.65;color:#e4e4e7;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;',
-  linkSup: 'font-size:12px;line-height:1.4;color:#d93829;font-weight:700;margin-left:2px;',
-  footnoteWrap: 'margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5;text-align:left;',
-  footnoteTitle: 'margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.5;color:#18181b;text-align:left;',
-  footnoteLine: 'margin:4px 0;font-size:12.5px;line-height:1.65;color:#71717a;text-align:left;word-break:break-word;',
-  footnoteLink: 'color:#d93829;text-decoration:none;border-bottom:1px solid #e5e5e5;font-weight:500;word-break:break-word;'
-})
+function resolveToutiaoStylePreset(styleId) {
+  return TOUTIAO_STYLE_PRESET_MAP[styleId] || TOUTIAO_STYLE_PRESET_MAP[DEFAULT_TOUTIAO_EXPORT_STYLE_ID]
+}
+
+function resolveWechatLayoutPreset(styleId) {
+  return WECHAT_LAYOUT_PRESET_MAP[styleId] || WECHAT_LAYOUT_PRESET_MAP[DEFAULT_WECHAT_EXPORT_STYLE_ID]
+}
+
+function resolveWechatCodeThemePreset(themeId) {
+  return WECHAT_CODE_THEME_PRESET_MAP[themeId] || WECHAT_CODE_THEME_PRESET_MAP[DEFAULT_WECHAT_CODE_THEME_ID]
+}
+
+function buildToutiaoStyleVarsCss(styleId) {
+  const preset = resolveToutiaoStylePreset(styleId)
+  return Object.entries(preset.vars)
+    .map(([key, value]) => `${key}: ${value};`)
+    .join(' ')
+}
+
+function buildWechatStyles(styleId) {
+  const { palette } = resolveWechatLayoutPreset(styleId)
+  return {
+    root: `max-width:100%;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue','Microsoft YaHei',Arial,sans-serif;color:${palette.text};background-color:#ffffff;font-size:15px;line-height:1.8;text-align:left;word-break:break-word;overflow-wrap:break-word;`,
+    h1: `margin:26px 0 20px;padding:0 0 12px;font-size:21px;font-weight:700;line-height:1.5;color:${palette.heading};border-bottom:2px solid ${palette.accent};text-align:left;letter-spacing:.4px;`,
+    h2: `margin:30px 0 16px;font-size:18px;font-weight:700;line-height:1.5;color:${palette.heading};letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;padding:0 0 9px;text-align:left;border-bottom:1px solid ${palette.border};`,
+    h2Badge: `display:inline-block;margin-right:9px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.45;color:#ffffff;background-color:${palette.accent};border-radius:999px;vertical-align:1px;letter-spacing:.4px;`,
+    h3: `margin:22px 0 10px;padding-left:10px;font-size:16px;font-weight:700;line-height:1.5;color:${palette.heading};border-left:3px solid ${palette.accent};text-align:left;letter-spacing:.3px;`,
+    h4: `margin:18px 0 8px;font-size:15px;font-weight:700;line-height:1.55;color:${palette.heading};text-align:left;letter-spacing:.3px;`,
+    paragraph: `margin:0 0 16px;font-size:15px;line-height:1.85;color:${palette.text};text-align:justify;letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;`,
+    paragraphCompact: `margin:0;font-size:14px;line-height:1.8;color:${palette.text};text-align:left;letter-spacing:.3px;`,
+    blockquote: `margin:20px 0;padding:14px 17px;background-color:${palette.surface};border:1px solid ${palette.border};border-left:4px solid ${palette.accent};border-radius:8px;color:${palette.text};font-size:14px;line-height:1.8;text-align:left;`,
+    list: `margin:0 0 16px;padding-left:22px;color:${palette.text};text-align:left;`,
+    listItem: `margin:6px 0;font-size:15px;line-height:1.8;color:${palette.text};text-align:left;letter-spacing:.3px;`,
+    taskList: `margin:0 0 16px;padding-left:4px;color:${palette.text};text-align:left;list-style:none;`,
+    taskItem: `margin:6px 0;font-size:15px;line-height:1.8;color:${palette.text};text-align:left;letter-spacing:.3px;list-style:none;`,
+    taskChecked: `color:${palette.accent};margin-right:6px;`,
+    taskUnchecked: `color:${palette.taskUnchecked};margin-right:6px;`,
+    strong: `font-weight:700;color:${palette.accentStrong};`,
+    emphasis: `font-style:italic;color:${palette.text};`,
+    deletion: `text-decoration:line-through;color:${palette.mutedText};`,
+    inlineCode: `font-size:13.5px;line-height:1.6;color:${palette.accentStrong};background-color:${palette.surface};border:1px solid ${palette.border};padding:2px 6px;margin:0 2px;border-radius:5px;word-break:break-word;`,
+    hr: `margin:28px 0;border:none;border-top:1px solid ${palette.border};`,
+    image: 'display:block;max-width:100%;height:auto;margin:14px auto;border-radius:8px;',
+    tableWrap: 'margin:20px 0;width:100%;overflow-x:auto;text-align:left;',
+    table: `width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px;line-height:1.65;text-align:left;border-top:2px solid ${palette.heading};border-bottom:1px solid ${palette.border};`,
+    th: `padding:10px 12px;background-color:${palette.surface};color:${palette.heading};font-weight:700;text-align:left;border:1px solid ${palette.border};word-break:break-word;`,
+    td: `padding:9px 12px;border:1px solid ${palette.border};color:${palette.text};text-align:left;vertical-align:top;word-break:break-word;`,
+    tableStripe: palette.tableStripe,
+    linkSup: `font-size:12px;line-height:1.4;color:${palette.accent};font-weight:700;margin-left:2px;`,
+    footnoteWrap: `margin-top:32px;padding-top:16px;border-top:1px solid ${palette.border};text-align:left;`,
+    footnoteTitle: `margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.5;color:${palette.heading};text-align:left;`,
+    footnoteLine: `margin:4px 0;font-size:12.5px;line-height:1.65;color:${palette.mutedText};text-align:left;word-break:break-word;`,
+    footnoteLink: `color:${palette.accent};text-decoration:none;border-bottom:1px solid ${palette.border};font-weight:500;word-break:break-word;`
+  }
+}
+
+function buildWechatCodeThemeStyles(themeId) {
+  const theme = resolveWechatCodeThemePreset(themeId)
+  return {
+    codePanel: `margin:18px 0;width:100%;box-sizing:border-box;background-color:${theme.panelBg};border-radius:9px;overflow-x:auto;border:1px solid ${theme.panelBorder};text-align:left;`,
+    codeBar: `display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background-color:${theme.barBg};border-bottom:1px solid ${theme.barBorder};font-size:12px;line-height:1.5;color:${theme.barText};text-align:left;`,
+    codeDots: 'display:inline-flex;align-items:center;gap:6px;',
+    codeDotRed: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#ff5f57;',
+    codeDotYellow: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#febc2e;',
+    codeDotGreen: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#28c840;',
+    codeLang: 'font-size:11px;letter-spacing:1px;text-transform:uppercase;',
+    codeContent: `display:block;margin:0;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.65;color:${theme.codeText};text-align:left;white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;`,
+    codeToken: theme.token
+  }
+}
 
 let embeddedKatexCssPromise = null
 let exportMarkdownParserPromise = null
@@ -296,30 +693,31 @@ function getHighlightJs() {
   return highlightJsPromise
 }
 
-function getWechatCodeTokenStyle(className = '') {
+function getWechatCodeTokenStyle(className = '', tokenTheme) {
+  const token = tokenTheme || {}
   const classes = className.split(/\s+/).filter(Boolean)
   if (!classes.length) return ''
 
-  if (classes.some((name) => name.includes('comment'))) return 'color:#a1a1aa;'
-  if (classes.some((name) => name.includes('string') || name.includes('char'))) return 'color:#86efac;'
-  if (classes.some((name) => name.includes('number') || name.includes('literal'))) return 'color:#fbbf24;'
-  if (classes.some((name) => name.includes('keyword') || name.includes('operator'))) return 'color:#f87171;'
-  if (classes.some((name) => name.includes('title') || name.includes('function'))) return 'color:#60a5fa;'
-  if (classes.some((name) => name.includes('built_in') || name.includes('class'))) return 'color:#67e8f9;'
-  if (classes.some((name) => name.includes('attr') || name.includes('property'))) return 'color:#f472b6;'
-  if (classes.some((name) => name.includes('variable') || name.includes('params'))) return 'color:#f8fafc;'
-  if (classes.some((name) => name.includes('type'))) return 'color:#c4b5fd;'
-  if (classes.some((name) => name.includes('punctuation') || name.includes('symbol'))) return 'color:#d4d4d8;'
+  if (classes.some((name) => name.includes('comment'))) return `color:${token.comment};`
+  if (classes.some((name) => name.includes('string') || name.includes('char'))) return `color:${token.string};`
+  if (classes.some((name) => name.includes('number') || name.includes('literal'))) return `color:${token.number};`
+  if (classes.some((name) => name.includes('keyword') || name.includes('operator'))) return `color:${token.keyword};`
+  if (classes.some((name) => name.includes('title') || name.includes('function'))) return `color:${token.title};`
+  if (classes.some((name) => name.includes('built_in') || name.includes('class'))) return `color:${token.builtin};`
+  if (classes.some((name) => name.includes('attr') || name.includes('property'))) return `color:${token.attr};`
+  if (classes.some((name) => name.includes('variable') || name.includes('params'))) return `color:${token.variable};`
+  if (classes.some((name) => name.includes('type'))) return `color:${token.type};`
+  if (classes.some((name) => name.includes('punctuation') || name.includes('symbol'))) return `color:${token.punctuation};`
 
   return ''
 }
 
-function inlineWechatCodeTokens(highlighted, doc) {
+function inlineWechatCodeTokens(highlighted, doc, tokenTheme) {
   const holder = doc.createElement('div')
   holder.innerHTML = highlighted
 
   holder.querySelectorAll('*').forEach((element) => {
-    const style = getWechatCodeTokenStyle(element.className)
+    const style = getWechatCodeTokenStyle(element.className, tokenTheme)
     if (style) element.setAttribute('style', style)
     element.removeAttribute('class')
   })
@@ -327,7 +725,7 @@ function inlineWechatCodeTokens(highlighted, doc) {
   return holder.innerHTML
 }
 
-async function highlightCodeForWechat(codeText, language, doc) {
+async function highlightCodeForWechat(codeText, language, doc, tokenTheme) {
   const hljs = await getHighlightJs()
   const normalized = normalizeCodeText(codeText)
 
@@ -339,11 +737,11 @@ async function highlightCodeForWechat(codeText, language, doc) {
         language,
         ignoreIllegals: true
       }).value
-      return inlineWechatCodeTokens(highlighted, doc)
+      return inlineWechatCodeTokens(highlighted, doc, tokenTheme)
     }
 
     const highlighted = hljs.highlightAuto(normalized).value
-    return inlineWechatCodeTokens(highlighted, doc)
+    return inlineWechatCodeTokens(highlighted, doc, tokenTheme)
   } catch {
     return escapeHtml(normalized)
   }
@@ -382,7 +780,7 @@ function getWechatAlertConfig(type) {
   return mapping[token] || null
 }
 
-function transformWechatAlerts(root, doc) {
+function transformWechatAlerts(root, doc, styles) {
   const alertPattern = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*([^\r\n]*)(?:\r?\n)?/i
   const quotes = [...root.querySelectorAll('blockquote')]
 
@@ -409,7 +807,7 @@ function transformWechatAlerts(root, doc) {
 
     const contentParagraph = firstParagraph.textContent?.trim() ? firstParagraph : null
     if (contentParagraph) {
-      setInlineStyle(contentParagraph, WECHAT_STYLES.paragraphCompact)
+      setInlineStyle(contentParagraph, styles.paragraphCompact)
       section.appendChild(contentParagraph)
     }
 
@@ -417,10 +815,10 @@ function transformWechatAlerts(root, doc) {
     remaining.forEach((child) => {
       if (child === firstParagraph) return
       if (child.tagName === 'P') {
-        setInlineStyle(child, WECHAT_STYLES.paragraphCompact)
+        setInlineStyle(child, styles.paragraphCompact)
       }
       if (child.tagName === 'UL' || child.tagName === 'OL') {
-        setInlineStyle(child, WECHAT_STYLES.list)
+        setInlineStyle(child, styles.list)
       }
       section.appendChild(child)
     })
@@ -460,7 +858,7 @@ async function highlightToutiaoCodeBlocks(root) {
   })
 }
 
-async function transformWechatCodeBlocks(root, doc) {
+async function transformWechatCodeBlocks(root, doc, styles, codeThemeStyles) {
   const blocks = [...root.querySelectorAll('pre')]
   for (const pre of blocks) {
     const code = pre.querySelector('code') || pre
@@ -468,81 +866,86 @@ async function transformWechatCodeBlocks(root, doc) {
 
     const panel = doc.createElement('section')
     panel.dataset.moxieWechatCode = '1'
-    setInlineStyle(panel, WECHAT_STYLES.codePanel)
+    setInlineStyle(panel, codeThemeStyles.codePanel)
 
     const titleBar = doc.createElement('section')
-    setInlineStyle(titleBar, WECHAT_STYLES.codeBar)
+    setInlineStyle(titleBar, codeThemeStyles.codeBar)
 
     const dots = doc.createElement('span')
-    setInlineStyle(dots, WECHAT_STYLES.codeDots)
+    setInlineStyle(dots, codeThemeStyles.codeDots)
 
     const dotRed = doc.createElement('span')
-    setInlineStyle(dotRed, WECHAT_STYLES.codeDotRed)
+    setInlineStyle(dotRed, codeThemeStyles.codeDotRed)
     const dotYellow = doc.createElement('span')
-    setInlineStyle(dotYellow, WECHAT_STYLES.codeDotYellow)
+    setInlineStyle(dotYellow, codeThemeStyles.codeDotYellow)
     const dotGreen = doc.createElement('span')
-    setInlineStyle(dotGreen, WECHAT_STYLES.codeDotGreen)
+    setInlineStyle(dotGreen, codeThemeStyles.codeDotGreen)
     dots.append(dotRed, dotYellow, dotGreen)
 
     const lang = doc.createElement('span')
-    setInlineStyle(lang, WECHAT_STYLES.codeLang)
+    setInlineStyle(lang, codeThemeStyles.codeLang)
     lang.textContent = language || 'text'
 
     titleBar.append(dots, lang)
 
     const body = doc.createElement('code')
     body.dataset.moxieWechatCodeBody = '1'
-    setInlineStyle(body, WECHAT_STYLES.codeContent)
-    body.innerHTML = await highlightCodeForWechat(code.textContent || '', language, doc)
+    setInlineStyle(body, codeThemeStyles.codeContent)
+    body.innerHTML = await highlightCodeForWechat(
+      code.textContent || '',
+      language,
+      doc,
+      codeThemeStyles.codeToken
+    )
 
     panel.append(titleBar, body)
     pre.replaceWith(panel)
   }
 }
 
-function transformWechatTables(root, doc) {
+function transformWechatTables(root, doc, styles) {
   const tables = [...root.querySelectorAll('table')]
   tables.forEach((table) => {
     const wrapper = doc.createElement('section')
-    setInlineStyle(wrapper, WECHAT_STYLES.tableWrap)
+    setInlineStyle(wrapper, styles.tableWrap)
     table.parentNode?.insertBefore(wrapper, table)
     wrapper.appendChild(table)
 
-    setInlineStyle(table, WECHAT_STYLES.table)
+    setInlineStyle(table, styles.table)
     table.querySelectorAll('th').forEach((th) => {
-      setInlineStyle(th, `${WECHAT_STYLES.th}text-align:${resolveCellAlign(th)};`)
+      setInlineStyle(th, `${styles.th}text-align:${resolveCellAlign(th)};`)
     })
 
     table.querySelectorAll('td').forEach((td) => {
-      setInlineStyle(td, `${WECHAT_STYLES.td}text-align:${resolveCellAlign(td)};`)
+      setInlineStyle(td, `${styles.td}text-align:${resolveCellAlign(td)};`)
     })
 
     table.querySelectorAll('tbody tr').forEach((row, index) => {
-      if (index % 2 === 1) row.setAttribute('style', 'background-color:#f7f7f7;')
+      if (index % 2 === 1) row.setAttribute('style', `background-color:${styles.tableStripe};`)
     })
   })
 }
 
-function transformWechatTaskLists(root, doc) {
+function transformWechatTaskLists(root, doc, styles) {
   const taskItems = [...root.querySelectorAll('li')].filter((li) => li.querySelector('input[type="checkbox"]'))
   taskItems.forEach((li) => {
     const list = li.closest('ul,ol')
-    if (list) setInlineStyle(list, WECHAT_STYLES.taskList)
+    if (list) setInlineStyle(list, styles.taskList)
 
     const checkbox = li.querySelector('input[type="checkbox"]')
     const checked = checkbox?.hasAttribute('checked') || checkbox?.checked
     checkbox?.remove()
 
     const marker = doc.createElement('span')
-    setInlineStyle(marker, checked ? WECHAT_STYLES.taskChecked : WECHAT_STYLES.taskUnchecked)
+    setInlineStyle(marker, checked ? styles.taskChecked : styles.taskUnchecked)
     marker.textContent = checked ? '☑' : '☐'
 
     li.prepend(marker)
-    setInlineStyle(li, WECHAT_STYLES.taskItem)
+    setInlineStyle(li, styles.taskItem)
   })
 }
 
-function collectWechatFootnotes(root, doc) {
+function collectWechatFootnotes(root, doc, styles) {
   const indexByHref = new Map()
   const footnotes = []
 
@@ -551,7 +954,7 @@ function collectWechatFootnotes(root, doc) {
     if (!href) return
 
     if (!/^https?:\/\//i.test(href)) {
-      setInlineStyle(link, WECHAT_STYLES.footnoteLink)
+      setInlineStyle(link, styles.footnoteLink)
       return
     }
 
@@ -570,7 +973,7 @@ function collectWechatFootnotes(root, doc) {
     holder.textContent = (link.textContent || '').trim() || href
 
     const sup = doc.createElement('sup')
-    setInlineStyle(sup, WECHAT_STYLES.linkSup)
+    setInlineStyle(sup, styles.linkSup)
     sup.textContent = `[${index}]`
     holder.appendChild(sup)
     link.replaceWith(holder)
@@ -579,25 +982,25 @@ function collectWechatFootnotes(root, doc) {
   return footnotes
 }
 
-function appendWechatFootnotes(root, doc, footnotes) {
+function appendWechatFootnotes(root, doc, footnotes, styles) {
   if (!footnotes.length) return
 
   const wrap = doc.createElement('section')
-  setInlineStyle(wrap, WECHAT_STYLES.footnoteWrap)
+  setInlineStyle(wrap, styles.footnoteWrap)
 
   const title = doc.createElement('h4')
-  setInlineStyle(title, WECHAT_STYLES.footnoteTitle)
+  setInlineStyle(title, styles.footnoteTitle)
   title.textContent = '参考资料与相关链接'
   wrap.appendChild(title)
 
   footnotes.forEach((item) => {
     const line = doc.createElement('p')
-    setInlineStyle(line, WECHAT_STYLES.footnoteLine)
+    setInlineStyle(line, styles.footnoteLine)
 
     const prefix = doc.createTextNode(`[${item.index}] ${item.title}：`)
     const link = doc.createElement('a')
     link.href = item.href
-    setInlineStyle(link, WECHAT_STYLES.footnoteLink)
+    setInlineStyle(link, styles.footnoteLink)
     link.textContent = item.href
 
     line.append(prefix, link)
@@ -607,72 +1010,77 @@ function appendWechatFootnotes(root, doc, footnotes) {
   root.appendChild(wrap)
 }
 
-async function buildWechatSection(html) {
+async function buildWechatSection(html, options = {}) {
+  const styleId = options.styleId || DEFAULT_WECHAT_EXPORT_STYLE_ID
+  const codeThemeId = options.codeThemeId || DEFAULT_WECHAT_CODE_THEME_ID
+  const styles = buildWechatStyles(styleId)
+  const codeThemeStyles = buildWechatCodeThemeStyles(codeThemeId)
+
   const parser = new DOMParser()
   const documentNode = parser.parseFromString(`<section data-moxie-root="1">${html}</section>`, 'text/html')
   const root = documentNode.body.firstElementChild
   if (!root) return ''
 
-  setInlineStyle(root, WECHAT_STYLES.root)
+  setInlineStyle(root, styles.root)
 
-  transformWechatAlerts(root, documentNode)
+  transformWechatAlerts(root, documentNode, styles)
 
-  await transformWechatCodeBlocks(root, documentNode)
-  transformWechatTables(root, documentNode)
-  transformWechatTaskLists(root, documentNode)
+  await transformWechatCodeBlocks(root, documentNode, styles, codeThemeStyles)
+  transformWechatTables(root, documentNode, styles)
+  transformWechatTaskLists(root, documentNode, styles)
 
-  root.querySelectorAll('h1').forEach((heading) => setInlineStyle(heading, WECHAT_STYLES.h1))
+  root.querySelectorAll('h1').forEach((heading) => setInlineStyle(heading, styles.h1))
 
   let h2Index = 0
   root.querySelectorAll('h2').forEach((heading) => {
     h2Index += 1
-    setInlineStyle(heading, WECHAT_STYLES.h2)
+    setInlineStyle(heading, styles.h2)
     heading.id = `section-${h2Index}`
     const badge = documentNode.createElement('span')
-    setInlineStyle(badge, WECHAT_STYLES.h2Badge)
+    setInlineStyle(badge, styles.h2Badge)
     badge.textContent = formatIndex(h2Index)
     heading.prepend(badge)
   })
 
-  root.querySelectorAll('h3').forEach((heading) => setInlineStyle(heading, WECHAT_STYLES.h3))
-  root.querySelectorAll('h4').forEach((heading) => setInlineStyle(heading, WECHAT_STYLES.h4))
+  root.querySelectorAll('h3').forEach((heading) => setInlineStyle(heading, styles.h3))
+  root.querySelectorAll('h4').forEach((heading) => setInlineStyle(heading, styles.h4))
 
-  root.querySelectorAll('p').forEach((paragraph) => setInlineStyle(paragraph, WECHAT_STYLES.paragraph))
+  root.querySelectorAll('p').forEach((paragraph) => setInlineStyle(paragraph, styles.paragraph))
 
   root.querySelectorAll('blockquote').forEach((blockquote) => {
-    setInlineStyle(blockquote, WECHAT_STYLES.blockquote)
+    setInlineStyle(blockquote, styles.blockquote)
     const paragraphs = [...blockquote.querySelectorAll('p')]
     paragraphs.forEach((paragraph, index) => {
       const isLast = index === paragraphs.length - 1
-      setInlineStyle(paragraph, `${WECHAT_STYLES.paragraphCompact}${isLast ? '' : 'margin:0 0 8px;'}`)
+      setInlineStyle(paragraph, `${styles.paragraphCompact}${isLast ? '' : 'margin:0 0 8px;'}`)
     })
-    blockquote.querySelectorAll('ul,ol').forEach((list) => setInlineStyle(list, WECHAT_STYLES.list))
-    blockquote.querySelectorAll('li').forEach((item) => setInlineStyle(item, WECHAT_STYLES.listItem))
+    blockquote.querySelectorAll('ul,ol').forEach((list) => setInlineStyle(list, styles.list))
+    blockquote.querySelectorAll('li').forEach((item) => setInlineStyle(item, styles.listItem))
   })
 
   root.querySelectorAll('ul,ol').forEach((list) => {
     if (list.getAttribute('style')) return
-    setInlineStyle(list, WECHAT_STYLES.list)
+    setInlineStyle(list, styles.list)
   })
   root.querySelectorAll('li').forEach((item) => {
     if (item.getAttribute('style')) return
-    setInlineStyle(item, WECHAT_STYLES.listItem)
+    setInlineStyle(item, styles.listItem)
   })
 
-  root.querySelectorAll('strong').forEach((node) => setInlineStyle(node, WECHAT_STYLES.strong))
-  root.querySelectorAll('em').forEach((node) => setInlineStyle(node, WECHAT_STYLES.emphasis))
-  root.querySelectorAll('del').forEach((node) => setInlineStyle(node, WECHAT_STYLES.deletion))
+  root.querySelectorAll('strong').forEach((node) => setInlineStyle(node, styles.strong))
+  root.querySelectorAll('em').forEach((node) => setInlineStyle(node, styles.emphasis))
+  root.querySelectorAll('del').forEach((node) => setInlineStyle(node, styles.deletion))
 
   root.querySelectorAll('code').forEach((node) => {
     if (node.dataset.moxieWechatCodeBody === '1') return
-    setInlineStyle(node, WECHAT_STYLES.inlineCode)
+    setInlineStyle(node, styles.inlineCode)
   })
 
-  root.querySelectorAll('img').forEach((image) => setInlineStyle(image, WECHAT_STYLES.image))
-  root.querySelectorAll('hr').forEach((line) => setInlineStyle(line, WECHAT_STYLES.hr))
+  root.querySelectorAll('img').forEach((image) => setInlineStyle(image, styles.image))
+  root.querySelectorAll('hr').forEach((line) => setInlineStyle(line, styles.hr))
 
-  const footnotes = collectWechatFootnotes(root, documentNode)
-  appendWechatFootnotes(root, documentNode, footnotes)
+  const footnotes = collectWechatFootnotes(root, documentNode, styles)
+  appendWechatFootnotes(root, documentNode, footnotes, styles)
 
   return root.outerHTML
 }
@@ -733,7 +1141,10 @@ ${body}
 `
 }
 
-export async function buildToutiaoExportHtml(title, markdown) {
+export async function buildToutiaoExportHtml(title, markdown, options = {}) {
+  const styleId = options.styleId || DEFAULT_TOUTIAO_EXPORT_STYLE_ID
+  const styleVarsCss = buildToutiaoStyleVarsCss(styleId)
+
   const [body, embeddedKatexCss] = await Promise.all([
     renderExportBody(markdown),
     getEmbeddedKatexCss()
@@ -753,10 +1164,13 @@ export async function buildToutiaoExportHtml(title, markdown) {
 <title>${escapeHtml(title)} · 今日头条</title>
 <style>
   :root { color-scheme: light; }
+  :root {
+    ${styleVarsCss}
+  }
   body {
     margin: 0;
-    background: #fafafa;
-    color: #1f2937;
+    background: var(--tt-page-bg, #fafafa);
+    color: var(--tt-text, #1f2937);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   }
   main {
@@ -765,12 +1179,12 @@ export async function buildToutiaoExportHtml(title, markdown) {
     padding: 40px 24px 22vh;
   }
   #wenyan {
-    background: #fff;
+    background: var(--tt-card-bg, #ffffff);
     padding: 32px 28px;
     border-radius: 8px;
   }
   ${TOUTIAO_EXPORT_CSS}
-  pre { background: rgb(255, 255, 255); }
+  pre { background: var(--tt-code-bg, #ffffff); }
   pre code.hljs { display: block; overflow-x: auto; padding: 1em; }
   code.hljs { padding: 3px 5px; }
   .hljs-comment, .hljs-quote { color: #6a737d; }
@@ -792,12 +1206,12 @@ ${article}
 `
 }
 
-export async function buildWechatExportHtml(title, markdown) {
+export async function buildWechatExportHtml(title, markdown, options = {}) {
   const [body, embeddedKatexCss] = await Promise.all([
     renderExportBody(markdown),
     getEmbeddedKatexCss()
   ])
-  const section = await buildWechatSection(body)
+  const section = await buildWechatSection(body, options)
 
   return `<!doctype html>
 <html lang="zh-CN">

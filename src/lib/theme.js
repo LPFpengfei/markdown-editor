@@ -125,10 +125,18 @@ export const DEFAULT_TYPO = {
   contentWidth: 860
 }
 
+export const DEFAULT_EXPORT_STYLE = {
+  toutiaoStyleId: 'toutiao_default',
+  wechatStyleId: 'wechat_default',
+  wechatCodeThemeId: 'wechat_mac_dark',
+  previewDevice: 'web'
+}
+
 export const DEFAULT_THEME = {
   presetId: 'ink',
   custom: { light: {}, dark: {} },
-  typo: { ...DEFAULT_TYPO }
+  typo: { ...DEFAULT_TYPO },
+  exportStyle: { ...DEFAULT_EXPORT_STYLE }
 }
 
 export const COLOR_FIELDS = [
@@ -179,7 +187,14 @@ export function hexToHslTriplet(hex) {
 export function loadTheme() {
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY)
-    if (!raw) return { ...DEFAULT_THEME, custom: { light: {}, dark: {} }, typo: { ...DEFAULT_TYPO } }
+    if (!raw) {
+      return {
+        ...DEFAULT_THEME,
+        custom: { light: {}, dark: {} },
+        typo: { ...DEFAULT_TYPO },
+        exportStyle: { ...DEFAULT_EXPORT_STYLE }
+      }
+    }
     const parsed = JSON.parse(raw)
     return {
       presetId: parsed.presetId ?? DEFAULT_THEME.presetId,
@@ -187,10 +202,16 @@ export function loadTheme() {
         light: parsed.custom?.light ?? {},
         dark: parsed.custom?.dark ?? {}
       },
-      typo: { ...DEFAULT_TYPO, ...parsed.typo }
+      typo: { ...DEFAULT_TYPO, ...parsed.typo },
+      exportStyle: { ...DEFAULT_EXPORT_STYLE, ...parsed.exportStyle }
     }
   } catch {
-    return { ...DEFAULT_THEME, custom: { light: {}, dark: {} }, typo: { ...DEFAULT_TYPO } }
+    return {
+      ...DEFAULT_THEME,
+      custom: { light: {}, dark: {} },
+      typo: { ...DEFAULT_TYPO },
+      exportStyle: { ...DEFAULT_EXPORT_STYLE }
+    }
   }
 }
 
