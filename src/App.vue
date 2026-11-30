@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Cloud,
   CodeXml,
-  FileDown,
   FilePlusCorner,
   FileText,
   FolderOpen,
@@ -18,6 +17,7 @@ import Sidebar from './components/Sidebar.vue'
 import CrepeEditor from './components/CrepeEditor.vue'
 import StatusBar from './components/StatusBar.vue'
 import PluginMenu from './components/PluginMenu.vue'
+import ExportMenu from './components/ExportMenu.vue'
 import ThemeSheet from './components/ThemeSheet.vue'
 import ImageBedDialog from './components/ImageBedDialog.vue'
 import WebDavDialog from './components/WebDavDialog.vue'
@@ -42,6 +42,8 @@ import {
 } from './lib/documentStore.js'
 import {
   buildExportHtml,
+  buildToutiaoExportHtml,
+  buildWechatExportHtml,
   computeStats,
   downloadBlob,
   extractOutline,
@@ -361,13 +363,49 @@ function saveFile() {
   downloadBlob(`${title.value}.md`, content.value)
 }
 
-function exportHtml() {
-  downloadBlob(`${title.value}.html`, buildExportHtml(title.value, content.value), 'text/html')
+async function exportHtml() {
+  try {
+    const html = await buildExportHtml(title.value, content.value)
+    downloadBlob(`${title.value}.html`, html, 'text/html')
+  } catch (error) {
+    toast.error('HTML 导出失败', {
+      description: error instanceof Error ? error.message : '请稍后重试。'
+    })
+  }
 }
 
-function exportPdf() {
-  printHtml(buildExportHtml(title.value, content.value))
-  toast('已在打印对话框中选择「另存为 PDF」即可导出')
+async function exportToutiaoHtml() {
+  try {
+    const html = await buildToutiaoExportHtml(title.value, content.value)
+    downloadBlob(`${title.value}-今日头条.html`, html, 'text/html')
+  } catch (error) {
+    toast.error('今日头条 HTML 导出失败', {
+      description: error instanceof Error ? error.message : '请稍后重试。'
+    })
+  }
+}
+
+async function exportWechatHtml() {
+  try {
+    const html = await buildWechatExportHtml(title.value, content.value)
+    downloadBlob(`${title.value}-微信公众号.html`, html, 'text/html')
+  } catch (error) {
+    toast.error('微信公众号 HTML 导出失败', {
+      description: error instanceof Error ? error.message : '请稍后重试。'
+    })
+  }
+}
+
+async function exportPdf() {
+  try {
+    const html = await buildExportHtml(title.value, content.value)
+    printHtml(html)
+    toast('已在打印对话框中选择「另存为 PDF」即可导出')
+  } catch (error) {
+    toast.error('PDF 导出失败', {
+      description: error instanceof Error ? error.message : '请稍后重试。'
+    })
+  }
 }
 
 function jumpHeading(item) {
@@ -543,9 +581,11 @@ onBeforeUnmount(() => {
         <ToolbarButton label="保存为 Markdown（Ctrl/⌘+S）" class="hidden md:flex" @click="saveFile">
           <Save :size="17" />
         </ToolbarButton>
-        <ToolbarButton label="导出 HTML" class="hidden md:flex" @click="exportHtml">
-          <FileDown :size="17" />
-        </ToolbarButton>
+        <ExportMenu
+          @export-html="exportHtml"
+          @export-toutiao="exportToutiaoHtml"
+          @export-wechat="exportWechatHtml"
+        />
         <ToolbarButton label="导出 PDF（通过浏览器打印）" class="hidden md:flex" @click="exportPdf">
           <FileText :size="17" />
         </ToolbarButton>
