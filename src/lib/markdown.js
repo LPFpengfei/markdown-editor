@@ -76,6 +76,7 @@ const WECHAT_STYLES = Object.freeze({
 
 let embeddedKatexCssPromise = null
 let exportMarkdownParserPromise = null
+let highlightJsPromise = null
 
 function renderMath(katex, text, displayMode) {
   return katex.renderToString(text.trim(), {
@@ -288,9 +289,180 @@ function resolveCellAlign(cell) {
   return 'left'
 }
 
-function transformWechatCodeBlocks(root, doc) {
+function getHighlightJs() {
+  if (!highlightJsPromise) {
+    highlightJsPromise = import('highlight.js').then(({ default: hljs }) => hljs)
+  }
+  return highlightJsPromise
+}
+
+function getWechatCodeTokenStyle(className = '') {
+  const classes = className.split(/\s+/).filter(Boolean)
+  if (!classes.length) return ''
+
+  if (classes.some((name) => name.includes('comment'))) return 'color:#a1a1aa;'
+  if (classes.some((name) => name.includes('string') || name.includes('char'))) return 'color:#86efac;'
+  if (classes.some((name) => name.includes('number') || name.includes('literal'))) return 'color:#fbbf24;'
+  if (classes.some((name) => name.includes('keyword') || name.includes('operator'))) return 'color:#f87171;'
+  if (classes.some((name) => name.includes('title') || name.includes('function'))) return 'color:#60a5fa;'
+  if (classes.some((name) => name.includes('built_in') || name.includes('class'))) return 'color:#67e8f9;'
+  if (classes.some((name) => name.includes('attr') || name.includes('property'))) return 'color:#f472b6;'
+  if (classes.some((name) => name.includes('variable') || name.includes('params'))) return 'color:#f8fafc;'
+  if (classes.some((name) => name.includes('type'))) return 'color:#c4b5fd;'
+  if (classes.some((name) => name.includes('punctuation') || name.includes('symbol'))) return 'color:#d4d4d8;'
+
+  return ''
+}
+
+function inlineWechatCodeTokens(highlighted, doc) {
+  const holder = doc.createElement('div')
+  holder.innerHTML = highlighted
+
+  holder.querySelectorAll('*').forEach((element) => {
+    const style = getWechatCodeTokenStyle(element.className)
+    if (style) element.setAttribute('style', style)
+    element.removeAttribute('class')
+  })
+
+  return holder.innerHTML
+}
+
+async function highlightCodeForWechat(codeText, language, doc) {
+  const hljs = await getHighlightJs()
+  const normalized = normalizeCodeText(codeText)
+
+  if (!normalized.trim()) return ''
+
+  try {
+    if (language && hljs.getLanguage(language)) {
+      const highlighted = hljs.highlight(normalized, {
+        language,
+        ignoreIllegals: true
+      }).value
+      return inlineWechatCodeTokens(highlighted, doc)
+    }
+
+    const highlighted = hljs.highlightAuto(normalized).value
+    return inlineWechatCodeTokens(highlighted, doc)
+  } catch {
+    return escapeHtml(normalized)
+  }
+}
+
+function getWechatAlertConfig(type) {
+  const token = String(type || '').trim().toUpperCase()
+  const mapping = {
+    NOTE: {
+      title: '📝 说明',
+      panel: 'margin:20px 0;padding:14px 16px;background-color:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:8px;box-sizing:border-box;',
+      heading: 'margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.6;color:#1d4ed8;'
+    },
+    TIP: {
+      title: '💡 排版小贴士',
+      panel: 'margin:20px 0;padding:14px 16px;background-color:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid #047857;border-radius:8px;box-sizing:border-box;',
+      heading: 'margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.6;color:#047857;'
+    },
+    IMPORTANT: {
+      title: '❗ 重要',
+      panel: 'margin:20px 0;padding:14px 16px;background-color:#f5f3ff;border:1px solid #ddd6fe;border-left:4px solid #6d28d9;border-radius:8px;box-sizing:border-box;',
+      heading: 'margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.6;color:#6d28d9;'
+    },
+    WARNING: {
+      title: '⚠️ 注意',
+      panel: 'margin:20px 0;padding:14px 16px;background-color:#fffbeb;border:1px solid #fde68a;border-left:4px solid #b45309;border-radius:8px;box-sizing:border-box;',
+      heading: 'margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.6;color:#b45309;'
+    },
+    CAUTION: {
+      title: '🚫 警告',
+      panel: 'margin:20px 0;padding:14px 16px;background-color:#fef2f2;border:1px solid #fecaca;border-left:4px solid #b91c1c;border-radius:8px;box-sizing:border-box;',
+      heading: 'margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.6;color:#b91c1c;'
+    }
+  }
+
+  return mapping[token] || null
+}
+
+function transformWechatAlerts(root, doc) {
+  const alertPattern = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*([^\r\n]*)(?:\r?\n)?/i
+  const quotes = [...root.querySelectorAll('blockquote')]
+
+  quotes.forEach((quote) => {
+    const firstParagraph = quote.querySelector('p')
+    if (!firstParagraph) return
+
+    const firstText = firstParagraph.textContent || ''
+    const matched = alertPattern.exec(firstText.trimStart())
+    if (!matched) return
+
+    const config = getWechatAlertConfig(matched[1])
+    if (!config) return
+
+    const section = doc.createElement('section')
+    setInlineStyle(section, config.panel)
+
+    const title = doc.createElement('p')
+    setInlineStyle(title, config.heading)
+    title.textContent = matched[2] || config.title
+    section.appendChild(title)
+
+    firstParagraph.textContent = firstText.trimStart().replace(alertPattern, '').trim()
+
+    const contentParagraph = firstParagraph.textContent?.trim() ? firstParagraph : null
+    if (contentParagraph) {
+      setInlineStyle(contentParagraph, WECHAT_STYLES.paragraphCompact)
+      section.appendChild(contentParagraph)
+    }
+
+    const remaining = [...quote.children]
+    remaining.forEach((child) => {
+      if (child === firstParagraph) return
+      if (child.tagName === 'P') {
+        setInlineStyle(child, WECHAT_STYLES.paragraphCompact)
+      }
+      if (child.tagName === 'UL' || child.tagName === 'OL') {
+        setInlineStyle(child, WECHAT_STYLES.list)
+      }
+      section.appendChild(child)
+    })
+
+    quote.replaceWith(section)
+  })
+}
+
+async function highlightToutiaoCodeBlocks(root) {
+  const hljs = await getHighlightJs()
+  const blocks = [...root.querySelectorAll('pre > code')]
+
+  blocks.forEach((code) => {
+    const language = getCodeLanguage(code)
+    const source = normalizeCodeText(code.textContent || '')
+
+    if (!source.trim()) {
+      code.classList.add('hljs')
+      return
+    }
+
+    try {
+      if (language && hljs.getLanguage(language)) {
+        code.innerHTML = hljs.highlight(source, {
+          language,
+          ignoreIllegals: true
+        }).value
+      } else {
+        code.innerHTML = hljs.highlightAuto(source).value
+      }
+    } catch {
+      code.textContent = source
+    }
+
+    code.classList.add('hljs')
+    if (language) code.classList.add(`language-${language}`)
+  })
+}
+
+async function transformWechatCodeBlocks(root, doc) {
   const blocks = [...root.querySelectorAll('pre')]
-  blocks.forEach((pre) => {
+  for (const pre of blocks) {
     const code = pre.querySelector('code') || pre
     const language = getCodeLanguage(code)
 
@@ -321,11 +493,11 @@ function transformWechatCodeBlocks(root, doc) {
     const body = doc.createElement('code')
     body.dataset.moxieWechatCodeBody = '1'
     setInlineStyle(body, WECHAT_STYLES.codeContent)
-    body.textContent = normalizeCodeText(code.textContent || '')
+    body.innerHTML = await highlightCodeForWechat(code.textContent || '', language, doc)
 
     panel.append(titleBar, body)
     pre.replaceWith(panel)
-  })
+  }
 }
 
 function transformWechatTables(root, doc) {
@@ -435,7 +607,7 @@ function appendWechatFootnotes(root, doc, footnotes) {
   root.appendChild(wrap)
 }
 
-function buildWechatSection(html) {
+async function buildWechatSection(html) {
   const parser = new DOMParser()
   const documentNode = parser.parseFromString(`<section data-moxie-root="1">${html}</section>`, 'text/html')
   const root = documentNode.body.firstElementChild
@@ -443,7 +615,9 @@ function buildWechatSection(html) {
 
   setInlineStyle(root, WECHAT_STYLES.root)
 
-  transformWechatCodeBlocks(root, documentNode)
+  transformWechatAlerts(root, documentNode)
+
+  await transformWechatCodeBlocks(root, documentNode)
   transformWechatTables(root, documentNode)
   transformWechatTaskLists(root, documentNode)
 
@@ -565,6 +739,12 @@ export async function buildToutiaoExportHtml(title, markdown) {
     getEmbeddedKatexCss()
   ])
 
+  const parser = new DOMParser()
+  const toutiaoDoc = parser.parseFromString(`<section id="wenyan">${body}</section>`, 'text/html')
+  const section = toutiaoDoc.querySelector('#wenyan')
+  if (section) await highlightToutiaoCodeBlocks(section)
+  const article = section?.innerHTML || body
+
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -590,13 +770,21 @@ export async function buildToutiaoExportHtml(title, markdown) {
     border-radius: 8px;
   }
   ${TOUTIAO_EXPORT_CSS}
+  pre { background: rgb(255, 255, 255); }
+  pre code.hljs { display: block; overflow-x: auto; padding: 1em; }
+  code.hljs { padding: 3px 5px; }
+  .hljs-comment, .hljs-quote { color: #6a737d; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: #d73a49; }
+  .hljs-string, .hljs-doctag, .hljs-regexp { color: #032f62; }
+  .hljs-number, .hljs-literal, .hljs-variable, .hljs-template-variable, .hljs-attr { color: #005cc5; }
+  .hljs-title, .hljs-section, .hljs-name { color: #6f42c1; }
 </style>
 <style>${embeddedKatexCss}</style>
 </head>
 <body>
 <main>
   <section id="wenyan">
-${body}
+${article}
   </section>
 </main>
 </body>
@@ -609,7 +797,7 @@ export async function buildWechatExportHtml(title, markdown) {
     renderExportBody(markdown),
     getEmbeddedKatexCss()
   ])
-  const section = buildWechatSection(body)
+  const section = await buildWechatSection(body)
 
   return `<!doctype html>
 <html lang="zh-CN">

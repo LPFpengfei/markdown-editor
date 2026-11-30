@@ -615,3 +615,4 @@ npm run dev     # 手工核对受影响界面
 
 - 顶栏「导出 HTML」改为下拉菜单，保留原始 HTML 导出，同时新增「导出今日头条 HTML」和「导出微信公众号 HTML」。
 - 新增两条导出构建器：今日头条模板复刻 `wenyan.yuzhi.tech` 的 `toutiao_default` 结构样式；微信公众号模板复刻 `markdown.com.cn/wechat` 的内联样式、H2 序号、任务列表符号与外链脚注输出。
+- 继续对齐两条平台导出细节：今日头条导出补齐 `hljs` 代码高亮；微信公众号导出补齐代码高亮内联样式与 `[!NOTE]/[!TIP]/[!IMPORTANT]/[!WARNING]/[!CAUTION]` 提示块转换。
