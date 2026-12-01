@@ -35,7 +35,13 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:open', 'update:theme', 'update:styleType', 'change'])
+const emit = defineEmits([
+  'update:open',
+  'update:theme',
+  'update:styleType',
+  'update:style-type',
+  'change'
+])
 
 const mode = computed(() => (props.dark ? 'dark' : 'light'))
 const modeName = computed(() => (props.dark ? '深色' : '浅色'))
@@ -125,7 +131,10 @@ const styleTypeOptions = [
 
 const activeStyleType = computed({
   get: () => props.styleType,
-  set: (value) => emit('update:styleType', value)
+  set: (value) => {
+    emit('update:styleType', value)
+    emit('update:style-type', value)
+  }
 })
 
 const sliders = computed(() => [

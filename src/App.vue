@@ -917,7 +917,9 @@ onBeforeUnmount(() => {
       :dark="dark"
       :style-type="styleType"
       @update:open="themeOpen = $event"
+      @update:styleType="setStyleType"
       @update:style-type="setStyleType"
+      @update:theme="theme = $event"
       @change="theme = $event"
     />
     <ExportPreviewDialog
