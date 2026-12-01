@@ -6,14 +6,11 @@ import {
   FilePlusCorner,
   FileText,
   FolderOpen,
-  Monitor,
   Moon,
   Palette,
   PanelLeft,
-  RefreshCw,
   Save,
   Settings2,
-  Smartphone,
   Sun
 } from 'lucide-vue-next'
 import Sidebar from './components/Sidebar.vue'
@@ -52,6 +49,8 @@ import {
   downloadBlob,
   extractOutline,
   printHtml,
+  resolveToutiaoPreviewTheme,
+  resolveWechatPreviewTheme,
   titleFromMarkdown
 } from './lib/markdown.js'
 import { applyTheme, loadTheme, saveTheme } from './lib/theme.js'
@@ -92,9 +91,6 @@ const exportPreviewHtml = ref('')
 const exportPreviewLoading = ref(false)
 const exportPreviewError = ref('')
 const styleType = ref('normal')
-const mainPreviewHtml = ref('')
-const mainPreviewLoading = ref(false)
-const mainPreviewError = ref('')
 const syncing = ref(false)
 const savedAt = ref(null)
 const saveFailed = ref(false)
@@ -107,32 +103,8 @@ const pluginVersion = ref(0)
 
 let saveTimer = null
 let autoSyncTimer = null
-let mainPreviewTimer = null
 let syncInFlight = false
 let destroyed = false
-let mainPreviewRequestId = 0
-
-const MAIN_PREVIEW_MOBILE_OVERRIDE_CSS = `<style id="moxie-main-mobile-preview-override">
-  body {
-    background: #ffffff !important;
-    padding: 0 !important;
-  }
-  main {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 14px 16px 24px !important;
-    box-sizing: border-box !important;
-    min-height: 100vh;
-  }
-  #wenyan {
-    background: transparent !important;
-    border-radius: 0 !important;
-    padding: 14px 0 20px !important;
-  }
-</style>`
 
 function readCollapsed() {
   try {
@@ -191,28 +163,139 @@ const exportPreviewPlatformLabel = computed(() => {
   if (exportPreviewTarget.value === 'wechat') return '微信公众号'
   return '平台'
 })
-const showMainPlatformPreview = computed(
-  () => mode.value === 'write' && styleType.value !== 'normal'
-)
-const mainPreviewPlatformLabel = computed(() =>
-  styleType.value === 'toutiao' ? '今日头条' : '微信公众号'
-)
-const mainPreviewHtmlForFrame = computed(() => {
-  if (!mainPreviewHtml.value) return ''
-  if (exportPreviewDevice.value !== 'mobile') return mainPreviewHtml.value
-  if (mainPreviewHtml.value.includes('id="moxie-main-mobile-preview-override"')) {
-    return mainPreviewHtml.value
+
+const editorStageClass = computed(() => {
+  if (styleType.value === 'toutiao') {
+    const toutiaoCode = theme.value.exportStyle?.toutiaoCode || {}
+    return [
+      'editor-stage--platform',
+      'editor-stage--toutiao',
+      !toutiaoCode.followTheme && toutiaoCode.macStyle ? 'editor-stage--toutiao-mac-code' : ''
+    ]
   }
-  if (mainPreviewHtml.value.includes('</head>')) {
-    return mainPreviewHtml.value.replace('</head>', `${MAIN_PREVIEW_MOBILE_OVERRIDE_CSS}</head>`)
+
+  if (styleType.value === 'wechat') {
+    const features = theme.value.exportStyle?.wechatFeatures || {}
+    const typography = theme.value.exportStyle?.wechatTypography || {}
+    return [
+      'editor-stage--platform',
+      'editor-stage--wechat',
+      features.headingCenter ? 'editor-stage--wechat-heading-center' : '',
+      features.macCodeBlock ? 'editor-stage--wechat-mac-code' : '',
+      features.codeLineNumbers ? 'editor-stage--wechat-code-lines' : '',
+      features.codeHorizontalScroll ? 'editor-stage--wechat-code-scroll' : '',
+      typography.paragraphIndent ? 'editor-stage--wechat-indent' : ''
+    ]
   }
-  return `${MAIN_PREVIEW_MOBILE_OVERRIDE_CSS}${mainPreviewHtml.value}`
+
+  return []
 })
-const mainPreviewFrameClass = computed(() => {
-  if (exportPreviewDevice.value === 'mobile') {
-    return 'mx-auto h-[calc(100dvh-188px)] min-h-[560px] w-[360px] max-w-full rounded-[28px] border border-border bg-background shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]'
+
+const editorStageStyle = computed(() => {
+  if (styleType.value === 'normal') {
+    return { maxWidth: 'var(--mx-content-width, 860px)' }
   }
-  return 'h-[calc(100dvh-188px)] min-h-[560px] w-full rounded-lg border border-border bg-background shadow-sm'
+
+  const exportStyle = theme.value.exportStyle || {}
+
+  if (styleType.value === 'toutiao') {
+    const previewTheme = resolveToutiaoPreviewTheme({
+      styleId: exportStyle.toutiaoStyleId,
+      toutiaoParagraph: exportStyle.toutiaoParagraph,
+      toutiaoCode: exportStyle.toutiaoCode
+    })
+
+    const paragraph = previewTheme.paragraph
+    const code = previewTheme.code
+    const codeTheme = code.theme
+    const codeFollowTheme = code.followTheme
+
+    return {
+      '--mx-platform-page-bg': previewTheme.vars['--tt-page-bg'],
+      '--mx-platform-card-bg': previewTheme.vars['--tt-card-bg'],
+      '--mx-platform-text': previewTheme.vars['--tt-text'],
+      '--mx-platform-heading': previewTheme.vars['--tt-heading'],
+      '--mx-platform-accent': previewTheme.vars['--tt-accent'],
+      '--mx-platform-link': previewTheme.vars['--tt-link'],
+      '--mx-platform-muted': previewTheme.vars['--tt-quote-text'],
+      '--mx-platform-border': previewTheme.vars['--tt-table-border'],
+      '--mx-platform-divider': previewTheme.vars['--tt-divider'],
+      '--mx-platform-inline-bg': previewTheme.vars['--tt-code-bg'],
+      '--mx-platform-body-font': paragraph.fontStack,
+      '--mx-platform-body-size': `${paragraph.fontSize}px`,
+      '--mx-platform-body-weight': String(paragraph.fontWeight),
+      '--mx-platform-letter-spacing': `${paragraph.letterSpacingPx}px`,
+      '--mx-platform-line-height': String(paragraph.lineHeight),
+      '--mx-platform-paragraph-gap': `${paragraph.paragraphSpacingEm}em`,
+      '--mx-platform-code-bg': codeFollowTheme ? previewTheme.vars['--tt-code-bg'] : codeTheme.panelBg,
+      '--mx-platform-code-border': codeFollowTheme
+        ? previewTheme.vars['--tt-code-border']
+        : codeTheme.panelBorder,
+      '--mx-platform-code-bar-bg': codeFollowTheme ? previewTheme.vars['--tt-code-bg'] : codeTheme.barBg,
+      '--mx-platform-code-bar-border': codeFollowTheme
+        ? previewTheme.vars['--tt-code-border']
+        : codeTheme.barBorder,
+      '--mx-platform-code-bar-text': codeFollowTheme
+        ? previewTheme.vars['--tt-quote-text']
+        : codeTheme.barText,
+      '--mx-platform-code-text': codeFollowTheme ? previewTheme.vars['--tt-text'] : codeTheme.codeText,
+      '--mx-platform-code-size': `${codeFollowTheme ? 12 : code.fontSize}px`,
+      '--mx-platform-code-line-height': '1.75',
+      '--mx-platform-dot-red': '#ff5f57',
+      '--mx-platform-dot-yellow': '#febc2e',
+      '--mx-platform-dot-green': '#28c840'
+    }
+  }
+
+  const previewTheme = resolveWechatPreviewTheme({
+    styleId: exportStyle.wechatStyleId,
+    codeThemeId: exportStyle.wechatCodeThemeId,
+    wechatFeatures: exportStyle.wechatFeatures,
+    wechatTypography: exportStyle.wechatTypography
+  })
+
+  const { typography, palette, codeTheme, features } = previewTheme
+  const codeWrap = features.codeHorizontalScroll ? 'pre' : 'pre-wrap'
+  const codeWordBreak = features.codeHorizontalScroll ? 'normal' : 'break-word'
+
+  return {
+    '--mx-platform-page-bg': palette.surface,
+    '--mx-platform-card-bg': 'hsl(var(--background))',
+    '--mx-platform-text': palette.text,
+    '--mx-platform-heading': palette.heading,
+    '--mx-platform-accent': palette.accent,
+    '--mx-platform-accent-strong': palette.accentStrong,
+    '--mx-platform-link': palette.accent,
+    '--mx-platform-muted': palette.mutedText,
+    '--mx-platform-border': palette.border,
+    '--mx-platform-divider': palette.border,
+    '--mx-platform-surface': palette.surface,
+    '--mx-platform-inline-bg': palette.surface,
+    '--mx-platform-table-stripe': palette.tableStripe,
+    '--mx-platform-task-unchecked': palette.taskUnchecked,
+    '--mx-platform-body-font': typography.bodyFont,
+    '--mx-platform-heading-font': typography.headingFont,
+    '--mx-platform-quote-font': typography.quoteFont,
+    '--mx-platform-body-size': `${typography.bodyFontSize}px`,
+    '--mx-platform-letter-spacing': `${typography.letterSpacing}px`,
+    '--mx-platform-line-height': String(typography.lineHeight),
+    '--mx-platform-paragraph-gap': `${typography.paragraphSpacing}px`,
+    '--mx-platform-side-padding': `${typography.sidePadding}px`,
+    '--mx-platform-table-size': `${typography.tableFontSize}px`,
+    '--mx-platform-code-size': `${typography.codeFontSize}px`,
+    '--mx-platform-code-line-height': String(typography.codeLineHeight),
+    '--mx-platform-code-bg': codeTheme.panelBg,
+    '--mx-platform-code-border': codeTheme.panelBorder,
+    '--mx-platform-code-bar-bg': codeTheme.barBg,
+    '--mx-platform-code-bar-border': codeTheme.barBorder,
+    '--mx-platform-code-bar-text': codeTheme.barText,
+    '--mx-platform-code-text': codeTheme.codeText,
+    '--mx-platform-code-wrap': codeWrap,
+    '--mx-platform-code-word-break': codeWordBreak,
+    '--mx-platform-dot-red': '#ff5f57',
+    '--mx-platform-dot-yellow': '#febc2e',
+    '--mx-platform-dot-green': '#28c840'
+  }
 })
 
 watch(
@@ -242,31 +325,16 @@ watch(collapsedFolders, (value) => {
 watch(content, (markdown) => {
   registry.emitDocChanged(markdown)
   scheduleSave(markdown)
-  if (showMainPlatformPreview.value) scheduleMainPreview()
 })
 
 watch(
   () => theme.value.exportStyle,
   () => {
-    if (showMainPlatformPreview.value) scheduleMainPreview()
     if (!exportPreviewOpen.value || !exportPreviewTarget.value) return
     void refreshExportPreview()
   },
   { deep: true }
 )
-
-watch(styleType, (next) => {
-  if (next === 'normal') {
-    resetMainPreview()
-    return
-  }
-  scheduleMainPreview()
-})
-
-watch(mode, (next) => {
-  if (next !== 'write') return
-  if (styleType.value !== 'normal') scheduleMainPreview()
-})
 
 function scheduleSave(markdown) {
   clearTimeout(saveTimer)
@@ -495,53 +563,6 @@ function setStyleType(nextType) {
   styleType.value = nextType
 }
 
-function resetMainPreview() {
-  mainPreviewRequestId += 1
-  if (mainPreviewTimer) {
-    clearTimeout(mainPreviewTimer)
-    mainPreviewTimer = null
-  }
-  mainPreviewLoading.value = false
-  mainPreviewError.value = ''
-  mainPreviewHtml.value = ''
-}
-
-function scheduleMainPreview() {
-  if (!showMainPlatformPreview.value) {
-    resetMainPreview()
-    return
-  }
-
-  if (mainPreviewTimer) clearTimeout(mainPreviewTimer)
-  mainPreviewTimer = setTimeout(() => {
-    mainPreviewTimer = null
-    void refreshMainPreview()
-  }, 140)
-}
-
-async function refreshMainPreview() {
-  if (!showMainPlatformPreview.value) return
-
-  const platform = styleType.value
-  const requestId = ++mainPreviewRequestId
-  mainPreviewLoading.value = true
-  mainPreviewError.value = ''
-
-  try {
-    const html = await buildPlatformExportHtml(platform)
-    if (requestId !== mainPreviewRequestId) return
-    mainPreviewHtml.value = html
-  } catch (error) {
-    if (requestId !== mainPreviewRequestId) return
-    mainPreviewHtml.value = ''
-    mainPreviewError.value = error instanceof Error ? error.message : '预览生成失败，请稍后重试。'
-  } finally {
-    if (requestId === mainPreviewRequestId) {
-      mainPreviewLoading.value = false
-    }
-  }
-}
-
 async function refreshExportPreview() {
   if (!exportPreviewTarget.value) return
 
@@ -720,7 +741,6 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   destroyed = true
   clearTimeout(saveTimer)
-  clearTimeout(mainPreviewTimer)
   clearInterval(autoSyncTimer)
   window.removeEventListener('keydown', onWindowKeydown)
   window.removeEventListener('dragover', onDragOver)
@@ -834,108 +854,13 @@ onBeforeUnmount(() => {
 
       <main class="min-h-0 flex-1">
         <div v-if="mode === 'write'" class="h-full overflow-y-auto" data-scroll-root>
-          <div
-            v-if="styleType === 'normal'"
-            class="mx-auto w-full"
-            :style="{ maxWidth: 'var(--mx-content-width, 860px)' }"
-          >
+          <div class="editor-stage mx-auto w-full" :class="editorStageClass" :style="editorStageStyle">
             <CrepeEditor
               :key="editorKey"
               ref="editorRef"
               :default-value="content"
               @change="content = $event"
             />
-          </div>
-
-          <div v-else class="flex h-full flex-col">
-            <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-background/85 px-4 py-2 backdrop-blur md:px-6">
-              <div class="text-xs font-medium tracking-[0.2px] text-muted-foreground">
-                {{ mainPreviewPlatformLabel }}样式 · 主界面预览
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  :class="[
-                    'inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition-colors',
-                    exportPreviewDevice === 'web'
-                      ? 'border-foreground bg-foreground text-background'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
-                  ]"
-                  aria-label="切换为网页预览"
-                  @click="setExportPreviewDevice('web')"
-                >
-                  <Monitor class="h-3.5 w-3.5" />
-                  Web
-                </button>
-                <button
-                  type="button"
-                  :class="[
-                    'inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition-colors',
-                    exportPreviewDevice === 'mobile'
-                      ? 'border-foreground bg-foreground text-background'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
-                  ]"
-                  aria-label="切换为手机预览"
-                  @click="setExportPreviewDevice('mobile')"
-                >
-                  <Smartphone class="h-3.5 w-3.5" />
-                  手机
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label="刷新主界面预览"
-                  @click="refreshMainPreview"
-                >
-                  <RefreshCw class="h-3.5 w-3.5" />
-                  刷新
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-8 items-center rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                  aria-label="返回普通样式编辑"
-                  @click="setStyleType('normal')"
-                >
-                  返回编辑
-                </button>
-              </div>
-            </div>
-
-            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
-              <div
-                class="mx-auto w-full"
-                :style="{ maxWidth: exportPreviewDevice === 'mobile' ? '520px' : 'var(--mx-content-width, 860px)' }"
-              >
-                <div
-                  v-if="mainPreviewLoading"
-                  class="flex h-[calc(100dvh-188px)] min-h-[560px] items-center justify-center text-sm text-muted-foreground"
-                >
-                  正在生成预览...
-                </div>
-
-                <div
-                  v-else-if="mainPreviewError"
-                  class="flex h-[calc(100dvh-188px)] min-h-[560px] items-center justify-center px-8 text-center text-sm text-destructive"
-                >
-                  {{ mainPreviewError }}
-                </div>
-
-                <iframe
-                  v-else-if="mainPreviewHtmlForFrame"
-                  :class="mainPreviewFrameClass"
-                  :srcdoc="mainPreviewHtmlForFrame"
-                  title="主界面样式预览"
-                  sandbox="allow-same-origin"
-                />
-
-                <div
-                  v-else
-                  class="flex h-[calc(100dvh-188px)] min-h-[560px] items-center justify-center text-sm text-muted-foreground"
-                >
-                  暂无预览内容
-                </div>
-              </div>
-            </div>
           </div>
         </div>
         <textarea
@@ -1042,3 +967,327 @@ const ToolbarButton = defineComponent({
 
 export default { components: { ToolbarButton } }
 </script>
+
+<style scoped>
+.editor-stage {
+  min-height: 100%;
+}
+
+.editor-stage--platform {
+  max-width: 1080px;
+  min-height: 100%;
+  padding: 34px 20px 20vh;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.editor-stage--toutiao {
+  background: var(--mx-platform-page-bg);
+}
+
+.editor-stage--wechat {
+  background: var(--mx-platform-page-bg);
+}
+
+.editor-stage--platform :deep(.crepe-host .milkdown) {
+  --crepe-color-primary: var(--mx-platform-accent, var(--crepe-color-primary));
+  --crepe-color-on-background: var(--mx-platform-text, var(--crepe-color-on-background));
+  --crepe-color-on-surface: var(--mx-platform-text, var(--crepe-color-on-surface));
+  --crepe-color-on-surface-variant: var(--mx-platform-muted, var(--crepe-color-on-surface-variant));
+  --crepe-color-outline: var(--mx-platform-border, var(--crepe-color-outline));
+  --typora-text-color: var(--mx-platform-text, var(--typora-text-color));
+  --typora-muted-color: var(--mx-platform-muted, var(--typora-muted-color));
+  --typora-border-color: var(--mx-platform-border, var(--typora-border-color));
+  --typora-heading-border-color: var(--mx-platform-divider, var(--typora-heading-border-color));
+  --typora-code-background: var(--mx-platform-code-bg, var(--typora-code-background));
+  --typora-code-border-color: var(--mx-platform-code-border, var(--typora-code-border-color));
+  --typora-inline-code-background: var(--mx-platform-inline-bg, var(--typora-inline-code-background));
+  --typora-link-color: var(--mx-platform-link, var(--typora-link-color));
+}
+
+.editor-stage--platform :deep(.crepe-host .milkdown .ProseMirror) {
+  max-width: var(--mx-content-width, 860px);
+  margin: 0 auto;
+  background: var(--mx-platform-card-bg, hsl(var(--background)));
+  border: 1px solid var(--mx-platform-border, hsl(var(--border)));
+  border-radius: 12px;
+  box-shadow: 0 10px 24px hsl(var(--foreground) / 0.08);
+  padding: 40px 32px 30vh;
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .ProseMirror) {
+  font-family: var(--mx-platform-body-font, var(--crepe-font-default));
+  font-size: var(--mx-platform-body-size, 16px);
+  line-height: var(--mx-platform-line-height, 1.75);
+  letter-spacing: var(--mx-platform-letter-spacing, 0.3px);
+  font-weight: var(--mx-platform-body-weight, 500);
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .ProseMirror p) {
+  margin: 0 0 var(--mx-platform-paragraph-gap, 1em);
+  line-height: inherit;
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6)) {
+  color: var(--mx-platform-heading, var(--mx-platform-text));
+  border-bottom: 0;
+  font-size: 1.06em;
+  line-height: 1.8;
+  margin: 1.25em 0 0.75em;
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6)::before) {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 20px;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: var(--mx-platform-accent);
+  vertical-align: -2px;
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .milkdown-code-block) {
+  border-radius: 6px;
+  border: 1px solid var(--mx-platform-code-border);
+  background: var(--mx-platform-code-bg);
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .milkdown-code-block .tools) {
+  border-bottom: 1px solid var(--mx-platform-code-bar-border);
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .milkdown-code-block .tools .language-button),
+.editor-stage--toutiao :deep(.crepe-host .milkdown .milkdown-code-block .tools .tools-button-group button) {
+  color: var(--mx-platform-code-bar-text);
+  border-color: var(--mx-platform-code-border);
+  background: var(--mx-platform-code-bar-bg);
+}
+
+.editor-stage--toutiao :deep(.crepe-host .milkdown .milkdown-code-block .cm-content) {
+  color: var(--mx-platform-code-text);
+  font-size: var(--mx-platform-code-size, 12px);
+  line-height: var(--mx-platform-code-line-height, 1.75);
+}
+
+.editor-stage--toutiao.editor-stage--toutiao-mac-code
+  :deep(.crepe-host .milkdown .milkdown-code-block .tools) {
+  position: relative;
+  padding-left: 52px;
+}
+
+.editor-stage--toutiao.editor-stage--toutiao-mac-code
+  :deep(.crepe-host .milkdown .milkdown-code-block .tools)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 30px;
+  height: 10px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 5px 5px, var(--mx-platform-dot-red) 4px, transparent 4.5px),
+    radial-gradient(circle at 15px 5px, var(--mx-platform-dot-yellow) 4px, transparent 4.5px),
+    radial-gradient(circle at 25px 5px, var(--mx-platform-dot-green) 4px, transparent 4.5px);
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror) {
+  font-family: var(--mx-platform-body-font, var(--crepe-font-default));
+  font-size: var(--mx-platform-body-size, 15px);
+  line-height: var(--mx-platform-line-height, 1.85);
+  letter-spacing: var(--mx-platform-letter-spacing, 0.4px);
+  color: var(--mx-platform-text);
+  padding-inline: calc(32px + var(--mx-platform-side-padding, 0px));
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror h1) {
+  margin: 26px 0 20px;
+  padding: 0 0 12px;
+  border-bottom: 2px solid var(--mx-platform-accent);
+  font-family: var(--mx-platform-heading-font, var(--crepe-font-default));
+  color: var(--mx-platform-heading);
+  font-size: 21px;
+  line-height: 1.5;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror h2) {
+  margin: 30px 0 16px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--mx-platform-border);
+  font-family: var(--mx-platform-heading-font, var(--crepe-font-default));
+  color: var(--mx-platform-heading);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror h3) {
+  margin: 22px 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--mx-platform-accent);
+  font-family: var(--mx-platform-heading-font, var(--crepe-font-default));
+  color: var(--mx-platform-heading);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror h4) {
+  margin: 18px 0 8px;
+  font-family: var(--mx-platform-heading-font, var(--crepe-font-default));
+  color: var(--mx-platform-heading);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.editor-stage--wechat.editor-stage--wechat-heading-center
+  :deep(.crepe-host .milkdown .ProseMirror :is(h1, h2, h3, h4)) {
+  text-align: center;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror p) {
+  margin: 0 0 var(--mx-platform-paragraph-gap, 16px);
+  text-align: justify;
+  line-height: inherit;
+}
+
+.editor-stage--wechat.editor-stage--wechat-indent :deep(.crepe-host .milkdown .ProseMirror p) {
+  text-indent: 2em;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror blockquote) {
+  margin: 20px 0;
+  padding: 14px 17px;
+  border-left: 4px solid var(--mx-platform-accent);
+  border-color: var(--mx-platform-border);
+  background: var(--mx-platform-surface);
+  border-radius: 8px;
+  font-family: var(--mx-platform-quote-font, var(--crepe-font-default));
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror :is(ul, ol)) {
+  margin: 0 0 var(--mx-platform-paragraph-gap, 16px);
+  padding-left: 22px;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-table-block table) {
+  font-size: var(--mx-platform-table-size, 13.5px);
+  border-top: 2px solid var(--mx-platform-heading);
+  border-bottom: 1px solid var(--mx-platform-border);
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-table-block th) {
+  background: var(--mx-platform-surface);
+  color: var(--mx-platform-heading);
+  border-color: var(--mx-platform-border);
+  font-family: var(--mx-platform-heading-font, var(--crepe-font-default));
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-table-block td) {
+  border-color: var(--mx-platform-border);
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror a) {
+  color: var(--mx-platform-link);
+  border-bottom: 1px solid var(--mx-platform-border);
+  text-decoration: none;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .ProseMirror code) {
+  border-color: var(--mx-platform-border);
+  background: var(--mx-platform-inline-bg);
+  color: var(--mx-platform-accent-strong);
+  font-size: calc(var(--mx-platform-code-size, 13px) - 0.5px);
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-code-block) {
+  border-radius: 9px;
+  border: 1px solid var(--mx-platform-code-border);
+  background: var(--mx-platform-code-bg);
+  overflow: hidden;
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-code-block .tools) {
+  margin: -8px -4px 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--mx-platform-code-bar-border);
+  background: var(--mx-platform-code-bar-bg);
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-code-block .tools .language-button),
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-code-block .tools .tools-button-group button) {
+  color: var(--mx-platform-code-bar-text);
+  border-color: var(--mx-platform-code-bar-border);
+  background: hsl(var(--background) / 0.16);
+}
+
+.editor-stage--wechat :deep(.crepe-host .milkdown .milkdown-code-block .cm-content) {
+  color: var(--mx-platform-code-text);
+  font-size: var(--mx-platform-code-size, 13px);
+  line-height: var(--mx-platform-code-line-height, 1.65);
+  white-space: var(--mx-platform-code-wrap, pre-wrap);
+  word-break: var(--mx-platform-code-word-break, break-word);
+  overflow-wrap: var(--mx-platform-code-word-break, break-word);
+}
+
+.editor-stage--wechat.editor-stage--wechat-code-scroll
+  :deep(.crepe-host .milkdown .milkdown-code-block .cm-scroller) {
+  overflow-x: auto;
+}
+
+.editor-stage--wechat.editor-stage--wechat-code-lines
+  :deep(.crepe-host .milkdown .milkdown-code-block .cm-content) {
+  counter-reset: moxie-wechat-line;
+}
+
+.editor-stage--wechat.editor-stage--wechat-code-lines
+  :deep(.crepe-host .milkdown .milkdown-code-block .cm-line) {
+  position: relative;
+  padding-left: 2.8em;
+}
+
+.editor-stage--wechat.editor-stage--wechat-code-lines
+  :deep(.crepe-host .milkdown .milkdown-code-block .cm-line)::before {
+  counter-increment: moxie-wechat-line;
+  content: counter(moxie-wechat-line);
+  position: absolute;
+  left: 0;
+  width: 2.2em;
+  text-align: right;
+  color: hsl(var(--foreground) / 0.42);
+  user-select: none;
+}
+
+.editor-stage--wechat.editor-stage--wechat-mac-code
+  :deep(.crepe-host .milkdown .milkdown-code-block .tools) {
+  position: relative;
+  padding-left: 56px;
+}
+
+.editor-stage--wechat.editor-stage--wechat-mac-code
+  :deep(.crepe-host .milkdown .milkdown-code-block .tools)::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 30px;
+  height: 10px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 5px 5px, var(--mx-platform-dot-red) 4px, transparent 4.5px),
+    radial-gradient(circle at 15px 5px, var(--mx-platform-dot-yellow) 4px, transparent 4.5px),
+    radial-gradient(circle at 25px 5px, var(--mx-platform-dot-green) 4px, transparent 4.5px);
+}
+
+@media (max-width: 860px) {
+  .editor-stage--platform {
+    padding-inline: 8px;
+  }
+
+  .editor-stage--platform :deep(.crepe-host .milkdown .ProseMirror) {
+    border-radius: 10px;
+    padding-inline: 18px;
+  }
+}
+</style>

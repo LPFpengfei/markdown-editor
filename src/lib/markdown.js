@@ -842,6 +842,52 @@ function buildToutiaoTypographyCss(paragraphOptions, codeOptions) {
   return cssParts.join('\n')
 }
 
+export function resolveToutiaoPreviewTheme(options = {}) {
+  const normalizedOptions = normalizeToutiaoExportOptions(options)
+  const preset = resolveToutiaoStylePreset(normalizedOptions.styleId)
+  const codeTheme = resolveToutiaoCodeThemePreset(normalizedOptions.toutiaoCode.highlightTheme)
+
+  const fontWeightMap = {
+    light: 400,
+    normal: 500,
+    bold: 700
+  }
+  const letterSpacingMap = {
+    small: 0,
+    normal: 0.3,
+    large: 0.6,
+    xlarge: 1
+  }
+  const lineHeightMap = {
+    small: 1.6,
+    normal: 1.75,
+    large: 1.95,
+    xlarge: 2.1
+  }
+
+  return {
+    styleId: normalizedOptions.styleId,
+    vars: { ...preset.vars },
+    paragraph: {
+      ...normalizedOptions.toutiaoParagraph,
+      fontStack: resolveExportFontStack(normalizedOptions.toutiaoParagraph.fontFamily),
+      fontWeight: fontWeightMap[normalizedOptions.toutiaoParagraph.fontWeight] || fontWeightMap.normal,
+      letterSpacingPx:
+        letterSpacingMap[normalizedOptions.toutiaoParagraph.letterSpacing] ?? letterSpacingMap.normal,
+      lineHeight:
+        lineHeightMap[normalizedOptions.toutiaoParagraph.lineHeight] || lineHeightMap.normal,
+      paragraphSpacingEm: resolveToutiaoParagraphPreset(
+        normalizedOptions.toutiaoParagraph.paragraphSpacing,
+        1
+      )
+    },
+    code: {
+      ...normalizedOptions.toutiaoCode,
+      theme: codeTheme
+    }
+  }
+}
+
 function buildWechatStyles(styleId, features, typography) {
   const { palette: basePalette } = resolveWechatLayoutPreset(styleId)
   const accent = typography.themeColor || basePalette.accent
@@ -927,6 +973,47 @@ function buildWechatCodeThemeStyles(themeId, features, typography) {
     codeLineNo: `display:inline-block;min-width:24px;padding-right:4px;text-align:right;color:${withAlpha(theme.codeText, 0.45, theme.codeText)};user-select:none;`,
     codeLineBody: 'display:inline-block;white-space:pre;',
     codeToken: theme.token
+  }
+}
+
+export function resolveWechatPreviewTheme(options = {}) {
+  const normalizedOptions = normalizeWechatExportOptions(options)
+  const { palette: basePalette } = resolveWechatLayoutPreset(normalizedOptions.styleId)
+  const accent = normalizedOptions.wechatTypography.themeColor || basePalette.accent
+  const accentStrong = normalizedOptions.wechatTypography.themeColor || basePalette.accentStrong
+  const border = normalizedOptions.wechatTypography.themeColor
+    ? withAlpha(accent, 0.28, basePalette.border)
+    : basePalette.border
+  const surface = normalizedOptions.wechatTypography.themeColor
+    ? withAlpha(accent, 0.08, basePalette.surface)
+    : basePalette.surface
+  const tableStripe = normalizedOptions.wechatTypography.themeColor
+    ? withAlpha(accent, 0.06, basePalette.tableStripe)
+    : basePalette.tableStripe
+  const bodyFont = resolveExportFontStack(normalizedOptions.wechatTypography.bodyFont)
+  const headingFont = resolveExportFontStack(normalizedOptions.wechatTypography.headingFont, bodyFont)
+  const quoteFont = resolveExportFontStack(normalizedOptions.wechatTypography.quoteFont, bodyFont)
+  const codeTheme = resolveWechatCodeThemePreset(normalizedOptions.codeThemeId)
+
+  return {
+    styleId: normalizedOptions.styleId,
+    codeThemeId: normalizedOptions.codeThemeId,
+    features: { ...normalizedOptions.wechatFeatures },
+    typography: {
+      ...normalizedOptions.wechatTypography,
+      bodyFont,
+      headingFont,
+      quoteFont
+    },
+    palette: {
+      ...basePalette,
+      accent,
+      accentStrong,
+      border,
+      surface,
+      tableStripe
+    },
+    codeTheme
   }
 }
 
