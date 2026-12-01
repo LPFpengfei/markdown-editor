@@ -19,9 +19,41 @@ const props = defineProps({
 
 const emit = defineEmits(['update:open', 'update:device', 'refresh', 'confirm-export'])
 
+const mobilePreviewOverrideCss = `<style id="moxie-mobile-preview-override">
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 14px 16px 24px !important;
+    box-sizing: border-box !important;
+    min-height: 100vh;
+  }
+  #wenyan {
+    background: transparent !important;
+    border-radius: 0 !important;
+    padding: 14px 0 20px !important;
+  }
+</style>`
+
+const previewHtml = computed(() => {
+  if (!props.html) return ''
+  if (props.device !== 'mobile') return props.html
+  if (props.html.includes('id="moxie-mobile-preview-override"')) return props.html
+  if (props.html.includes('</head>')) {
+    return props.html.replace('</head>', `${mobilePreviewOverrideCss}</head>`)
+  }
+  return `${mobilePreviewOverrideCss}${props.html}`
+})
+
 const frameClass = computed(() => {
   if (props.device === 'mobile') {
-    return 'mx-auto h-[680px] w-[390px] max-w-full rounded-2xl border border-border bg-background shadow-sm'
+    return 'mx-auto h-[680px] w-[320px] max-w-full rounded-[28px] border border-border bg-background shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]'
   }
   return 'h-[680px] w-full rounded-lg border border-border bg-background shadow-sm'
 })
@@ -96,7 +128,7 @@ function setDevice(device) {
       <iframe
         v-else
         :class="frameClass"
-        :srcdoc="html"
+        :srcdoc="previewHtml"
         title="导出预览"
         sandbox="allow-same-origin"
       />

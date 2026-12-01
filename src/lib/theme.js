@@ -125,18 +125,98 @@ export const DEFAULT_TYPO = {
   contentWidth: 860
 }
 
-export const DEFAULT_EXPORT_STYLE = {
-  toutiaoStyleId: 'toutiao_default',
-  wechatStyleId: 'wechat_default',
-  wechatCodeThemeId: 'wechat_mac_dark',
-  previewDevice: 'web'
+export const DEFAULT_TOUTIAO_PARAGRAPH_STYLE = {
+  followTheme: true,
+  fontSize: 16,
+  fontFamily: 'sans',
+  fontWeight: 'normal',
+  letterSpacing: 'normal',
+  lineHeight: 'normal',
+  paragraphSpacing: 'normal'
+}
+
+export const DEFAULT_TOUTIAO_CODE_STYLE = {
+  followTheme: true,
+  macStyle: true,
+  fontSize: 12,
+  highlightTheme: 'github'
+}
+
+export const DEFAULT_WECHAT_FEATURES = {
+  headingNumbering: true,
+  headingCenter: false,
+  linkAsFootnote: true,
+  macCodeBlock: true,
+  codeLineNumbers: false,
+  codeHorizontalScroll: false
+}
+
+export const DEFAULT_WECHAT_TYPO = {
+  themeColor: '',
+  bodyFont: 'default',
+  headingFont: 'follow',
+  quoteFont: 'follow',
+  bodyFontSize: 15,
+  lineHeight: 1.85,
+  paragraphSpacing: 16,
+  sidePadding: 0,
+  letterSpacing: 0.4,
+  paragraphIndent: false,
+  tableFontSize: 13.5,
+  codeFontSize: 13,
+  codeLineHeight: 1.65
+}
+
+export function createDefaultExportStyle() {
+  return {
+    toutiaoStyleId: 'toutiao_default',
+    toutiaoParagraph: { ...DEFAULT_TOUTIAO_PARAGRAPH_STYLE },
+    toutiaoCode: { ...DEFAULT_TOUTIAO_CODE_STYLE },
+    wechatStyleId: 'wechat_default',
+    wechatCodeThemeId: 'wechat_mac_dark',
+    wechatFeatures: { ...DEFAULT_WECHAT_FEATURES },
+    wechatTypography: { ...DEFAULT_WECHAT_TYPO },
+    previewDevice: 'web'
+  }
+}
+
+export const DEFAULT_EXPORT_STYLE = createDefaultExportStyle()
+
+export function normalizeExportStyle(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {}
+  const merged = {
+    ...createDefaultExportStyle(),
+    ...source,
+    toutiaoParagraph: {
+      ...DEFAULT_TOUTIAO_PARAGRAPH_STYLE,
+      ...(source.toutiaoParagraph || {})
+    },
+    toutiaoCode: {
+      ...DEFAULT_TOUTIAO_CODE_STYLE,
+      ...(source.toutiaoCode || {})
+    },
+    wechatFeatures: {
+      ...DEFAULT_WECHAT_FEATURES,
+      ...(source.wechatFeatures || {})
+    },
+    wechatTypography: {
+      ...DEFAULT_WECHAT_TYPO,
+      ...(source.wechatTypography || {})
+    }
+  }
+
+  if (!['web', 'mobile'].includes(merged.previewDevice)) {
+    merged.previewDevice = 'web'
+  }
+
+  return merged
 }
 
 export const DEFAULT_THEME = {
   presetId: 'ink',
   custom: { light: {}, dark: {} },
   typo: { ...DEFAULT_TYPO },
-  exportStyle: { ...DEFAULT_EXPORT_STYLE }
+  exportStyle: createDefaultExportStyle()
 }
 
 export const COLOR_FIELDS = [
@@ -192,7 +272,7 @@ export function loadTheme() {
         ...DEFAULT_THEME,
         custom: { light: {}, dark: {} },
         typo: { ...DEFAULT_TYPO },
-        exportStyle: { ...DEFAULT_EXPORT_STYLE }
+        exportStyle: createDefaultExportStyle()
       }
     }
     const parsed = JSON.parse(raw)
@@ -203,14 +283,14 @@ export function loadTheme() {
         dark: parsed.custom?.dark ?? {}
       },
       typo: { ...DEFAULT_TYPO, ...parsed.typo },
-      exportStyle: { ...DEFAULT_EXPORT_STYLE, ...parsed.exportStyle }
+      exportStyle: normalizeExportStyle(parsed.exportStyle)
     }
   } catch {
     return {
       ...DEFAULT_THEME,
       custom: { light: {}, dark: {} },
       typo: { ...DEFAULT_TYPO },
-      exportStyle: { ...DEFAULT_EXPORT_STYLE }
+      exportStyle: createDefaultExportStyle()
     }
   }
 }

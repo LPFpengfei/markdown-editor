@@ -6,11 +6,14 @@ import {
   FilePlusCorner,
   FileText,
   FolderOpen,
+  Monitor,
   Moon,
   Palette,
   PanelLeft,
+  RefreshCw,
   Save,
   Settings2,
+  Smartphone,
   Sun
 } from 'lucide-vue-next'
 import Sidebar from './components/Sidebar.vue'
@@ -88,6 +91,10 @@ const exportPreviewTarget = ref('')
 const exportPreviewHtml = ref('')
 const exportPreviewLoading = ref(false)
 const exportPreviewError = ref('')
+const styleType = ref('normal')
+const mainPreviewHtml = ref('')
+const mainPreviewLoading = ref(false)
+const mainPreviewError = ref('')
 const syncing = ref(false)
 const savedAt = ref(null)
 const saveFailed = ref(false)
@@ -100,8 +107,32 @@ const pluginVersion = ref(0)
 
 let saveTimer = null
 let autoSyncTimer = null
+let mainPreviewTimer = null
 let syncInFlight = false
 let destroyed = false
+let mainPreviewRequestId = 0
+
+const MAIN_PREVIEW_MOBILE_OVERRIDE_CSS = `<style id="moxie-main-mobile-preview-override">
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 14px 16px 24px !important;
+    box-sizing: border-box !important;
+    min-height: 100vh;
+  }
+  #wenyan {
+    background: transparent !important;
+    border-radius: 0 !important;
+    padding: 14px 0 20px !important;
+  }
+</style>`
 
 function readCollapsed() {
   try {
@@ -160,6 +191,29 @@ const exportPreviewPlatformLabel = computed(() => {
   if (exportPreviewTarget.value === 'wechat') return '微信公众号'
   return '平台'
 })
+const showMainPlatformPreview = computed(
+  () => mode.value === 'write' && styleType.value !== 'normal'
+)
+const mainPreviewPlatformLabel = computed(() =>
+  styleType.value === 'toutiao' ? '今日头条' : '微信公众号'
+)
+const mainPreviewHtmlForFrame = computed(() => {
+  if (!mainPreviewHtml.value) return ''
+  if (exportPreviewDevice.value !== 'mobile') return mainPreviewHtml.value
+  if (mainPreviewHtml.value.includes('id="moxie-main-mobile-preview-override"')) {
+    return mainPreviewHtml.value
+  }
+  if (mainPreviewHtml.value.includes('</head>')) {
+    return mainPreviewHtml.value.replace('</head>', `${MAIN_PREVIEW_MOBILE_OVERRIDE_CSS}</head>`)
+  }
+  return `${MAIN_PREVIEW_MOBILE_OVERRIDE_CSS}${mainPreviewHtml.value}`
+})
+const mainPreviewFrameClass = computed(() => {
+  if (exportPreviewDevice.value === 'mobile') {
+    return 'mx-auto h-[calc(100dvh-188px)] min-h-[560px] w-[360px] max-w-full rounded-[28px] border border-border bg-background shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]'
+  }
+  return 'h-[calc(100dvh-188px)] min-h-[560px] w-full rounded-lg border border-border bg-background shadow-sm'
+})
 
 watch(
   dark,
@@ -188,19 +242,31 @@ watch(collapsedFolders, (value) => {
 watch(content, (markdown) => {
   registry.emitDocChanged(markdown)
   scheduleSave(markdown)
+  if (showMainPlatformPreview.value) scheduleMainPreview()
 })
 
 watch(
-  () => [
-    theme.value.exportStyle?.toutiaoStyleId,
-    theme.value.exportStyle?.wechatStyleId,
-    theme.value.exportStyle?.wechatCodeThemeId
-  ],
+  () => theme.value.exportStyle,
   () => {
+    if (showMainPlatformPreview.value) scheduleMainPreview()
     if (!exportPreviewOpen.value || !exportPreviewTarget.value) return
     void refreshExportPreview()
-  }
+  },
+  { deep: true }
 )
+
+watch(styleType, (next) => {
+  if (next === 'normal') {
+    resetMainPreview()
+    return
+  }
+  scheduleMainPreview()
+})
+
+watch(mode, (next) => {
+  if (next !== 'write') return
+  if (styleType.value !== 'normal') scheduleMainPreview()
+})
 
 function scheduleSave(markdown) {
   clearTimeout(saveTimer)
@@ -403,18 +469,77 @@ async function buildPlatformExportHtml(platform) {
 
   if (platform === 'toutiao') {
     return buildToutiaoExportHtml(title.value, content.value, {
-      styleId: exportStyle.toutiaoStyleId
+      styleId: exportStyle.toutiaoStyleId,
+      toutiaoParagraph: exportStyle.toutiaoParagraph,
+      toutiaoCode: exportStyle.toutiaoCode
     })
   }
 
   if (platform === 'wechat') {
     return buildWechatExportHtml(title.value, content.value, {
       styleId: exportStyle.wechatStyleId,
-      codeThemeId: exportStyle.wechatCodeThemeId
+      codeThemeId: exportStyle.wechatCodeThemeId,
+      wechatFeatures: exportStyle.wechatFeatures,
+      wechatTypography: exportStyle.wechatTypography
     })
   }
 
   throw new Error('不支持的导出平台')
+}
+
+function setStyleType(nextType) {
+  if (!['normal', 'toutiao', 'wechat'].includes(nextType)) {
+    styleType.value = 'normal'
+    return
+  }
+  styleType.value = nextType
+}
+
+function resetMainPreview() {
+  mainPreviewRequestId += 1
+  if (mainPreviewTimer) {
+    clearTimeout(mainPreviewTimer)
+    mainPreviewTimer = null
+  }
+  mainPreviewLoading.value = false
+  mainPreviewError.value = ''
+  mainPreviewHtml.value = ''
+}
+
+function scheduleMainPreview() {
+  if (!showMainPlatformPreview.value) {
+    resetMainPreview()
+    return
+  }
+
+  if (mainPreviewTimer) clearTimeout(mainPreviewTimer)
+  mainPreviewTimer = setTimeout(() => {
+    mainPreviewTimer = null
+    void refreshMainPreview()
+  }, 140)
+}
+
+async function refreshMainPreview() {
+  if (!showMainPlatformPreview.value) return
+
+  const platform = styleType.value
+  const requestId = ++mainPreviewRequestId
+  mainPreviewLoading.value = true
+  mainPreviewError.value = ''
+
+  try {
+    const html = await buildPlatformExportHtml(platform)
+    if (requestId !== mainPreviewRequestId) return
+    mainPreviewHtml.value = html
+  } catch (error) {
+    if (requestId !== mainPreviewRequestId) return
+    mainPreviewHtml.value = ''
+    mainPreviewError.value = error instanceof Error ? error.message : '预览生成失败，请稍后重试。'
+  } finally {
+    if (requestId === mainPreviewRequestId) {
+      mainPreviewLoading.value = false
+    }
+  }
 }
 
 async function refreshExportPreview() {
@@ -595,6 +720,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   destroyed = true
   clearTimeout(saveTimer)
+  clearTimeout(mainPreviewTimer)
   clearInterval(autoSyncTimer)
   window.removeEventListener('keydown', onWindowKeydown)
   window.removeEventListener('dragover', onDragOver)
@@ -708,13 +834,108 @@ onBeforeUnmount(() => {
 
       <main class="min-h-0 flex-1">
         <div v-if="mode === 'write'" class="h-full overflow-y-auto" data-scroll-root>
-          <div class="mx-auto w-full" :style="{ maxWidth: 'var(--mx-content-width, 860px)' }">
+          <div
+            v-if="styleType === 'normal'"
+            class="mx-auto w-full"
+            :style="{ maxWidth: 'var(--mx-content-width, 860px)' }"
+          >
             <CrepeEditor
               :key="editorKey"
               ref="editorRef"
               :default-value="content"
               @change="content = $event"
             />
+          </div>
+
+          <div v-else class="flex h-full flex-col">
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-background/85 px-4 py-2 backdrop-blur md:px-6">
+              <div class="text-xs font-medium tracking-[0.2px] text-muted-foreground">
+                {{ mainPreviewPlatformLabel }}样式 · 主界面预览
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  :class="[
+                    'inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition-colors',
+                    exportPreviewDevice === 'web'
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  ]"
+                  aria-label="切换为网页预览"
+                  @click="setExportPreviewDevice('web')"
+                >
+                  <Monitor class="h-3.5 w-3.5" />
+                  Web
+                </button>
+                <button
+                  type="button"
+                  :class="[
+                    'inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs transition-colors',
+                    exportPreviewDevice === 'mobile'
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  ]"
+                  aria-label="切换为手机预览"
+                  @click="setExportPreviewDevice('mobile')"
+                >
+                  <Smartphone class="h-3.5 w-3.5" />
+                  手机
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  aria-label="刷新主界面预览"
+                  @click="refreshMainPreview"
+                >
+                  <RefreshCw class="h-3.5 w-3.5" />
+                  刷新
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex h-8 items-center rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  aria-label="返回普通样式编辑"
+                  @click="setStyleType('normal')"
+                >
+                  返回编辑
+                </button>
+              </div>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+              <div
+                class="mx-auto w-full"
+                :style="{ maxWidth: exportPreviewDevice === 'mobile' ? '520px' : 'var(--mx-content-width, 860px)' }"
+              >
+                <div
+                  v-if="mainPreviewLoading"
+                  class="flex h-[calc(100dvh-188px)] min-h-[560px] items-center justify-center text-sm text-muted-foreground"
+                >
+                  正在生成预览...
+                </div>
+
+                <div
+                  v-else-if="mainPreviewError"
+                  class="flex h-[calc(100dvh-188px)] min-h-[560px] items-center justify-center px-8 text-center text-sm text-destructive"
+                >
+                  {{ mainPreviewError }}
+                </div>
+
+                <iframe
+                  v-else-if="mainPreviewHtmlForFrame"
+                  :class="mainPreviewFrameClass"
+                  :srcdoc="mainPreviewHtmlForFrame"
+                  title="主界面样式预览"
+                  sandbox="allow-same-origin"
+                />
+
+                <div
+                  v-else
+                  class="flex h-[calc(100dvh-188px)] min-h-[560px] items-center justify-center text-sm text-muted-foreground"
+                >
+                  暂无预览内容
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <textarea
@@ -769,7 +990,9 @@ onBeforeUnmount(() => {
       :open="themeOpen"
       :theme="theme"
       :dark="dark"
+      :style-type="styleType"
       @update:open="themeOpen = $event"
+      @update:style-type="setStyleType"
       @change="theme = $event"
     />
     <ExportPreviewDialog

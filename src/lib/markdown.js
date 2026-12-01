@@ -12,6 +12,48 @@ export const DEFAULT_TOUTIAO_EXPORT_STYLE_ID = 'toutiao_default'
 export const DEFAULT_WECHAT_EXPORT_STYLE_ID = 'wechat_default'
 export const DEFAULT_WECHAT_CODE_THEME_ID = 'wechat_mac_dark'
 
+const DEFAULT_TOUTIAO_PARAGRAPH_STYLE = Object.freeze({
+  followTheme: true,
+  fontSize: 16,
+  fontFamily: 'sans',
+  fontWeight: 'normal',
+  letterSpacing: 'normal',
+  lineHeight: 'normal',
+  paragraphSpacing: 'normal'
+})
+
+const DEFAULT_TOUTIAO_CODE_STYLE = Object.freeze({
+  followTheme: true,
+  macStyle: true,
+  fontSize: 12,
+  highlightTheme: 'github'
+})
+
+const DEFAULT_WECHAT_FEATURES = Object.freeze({
+  headingNumbering: true,
+  headingCenter: false,
+  linkAsFootnote: true,
+  macCodeBlock: true,
+  codeLineNumbers: false,
+  codeHorizontalScroll: false
+})
+
+const DEFAULT_WECHAT_TYPO = Object.freeze({
+  themeColor: '',
+  bodyFont: 'default',
+  headingFont: 'follow',
+  quoteFont: 'follow',
+  bodyFontSize: 15,
+  lineHeight: 1.85,
+  paragraphSpacing: 16,
+  sidePadding: 0,
+  letterSpacing: 0.4,
+  paragraphIndent: false,
+  tableFontSize: 13.5,
+  codeFontSize: 13,
+  codeLineHeight: 1.65
+})
+
 const TOUTIAO_STYLE_PRESET_LIST = Object.freeze([
   {
     id: DEFAULT_TOUTIAO_EXPORT_STYLE_ID,
@@ -365,14 +407,221 @@ const WECHAT_CODE_THEME_PRESET_LIST = Object.freeze([
   }
 ])
 
+const TOUTIAO_CODE_THEME_PRESET_LIST = Object.freeze([
+  {
+    id: 'atom-one-dark',
+    label: 'atom-one-dark',
+    panelBg: '#282c34',
+    panelBorder: '#3a404a',
+    barBg: '#323842',
+    barBorder: '#3a404a',
+    barText: '#abb2bf',
+    codeText: '#abb2bf',
+    token: {
+      comment: '#5c6370',
+      string: '#98c379',
+      number: '#d19a66',
+      keyword: '#c678dd',
+      title: '#61afef',
+      builtin: '#56b6c2',
+      attr: '#e06c75',
+      variable: '#abb2bf',
+      type: '#e5c07b',
+      punctuation: '#abb2bf'
+    }
+  },
+  {
+    id: 'atom-one-light',
+    label: 'atom-one-light',
+    panelBg: '#fafafa',
+    panelBorder: '#e5e7eb',
+    barBg: '#f3f4f6',
+    barBorder: '#e5e7eb',
+    barText: '#4b5563',
+    codeText: '#111827',
+    token: {
+      comment: '#9ca3af',
+      string: '#15803d',
+      number: '#c2410c',
+      keyword: '#7c3aed',
+      title: '#2563eb',
+      builtin: '#0e7490',
+      attr: '#be123c',
+      variable: '#111827',
+      type: '#0369a1',
+      punctuation: '#111827'
+    }
+  },
+  {
+    id: 'dracula',
+    label: 'dracula',
+    panelBg: '#282a36',
+    panelBorder: '#44475a',
+    barBg: '#343746',
+    barBorder: '#44475a',
+    barText: '#f8f8f2',
+    codeText: '#f8f8f2',
+    token: {
+      comment: '#6272a4',
+      string: '#f1fa8c',
+      number: '#bd93f9',
+      keyword: '#ff79c6',
+      title: '#50fa7b',
+      builtin: '#8be9fd',
+      attr: '#ffb86c',
+      variable: '#f8f8f2',
+      type: '#8be9fd',
+      punctuation: '#f8f8f2'
+    }
+  },
+  {
+    id: 'github-dark',
+    label: 'github-dark',
+    panelBg: '#0d1117',
+    panelBorder: '#30363d',
+    barBg: '#161b22',
+    barBorder: '#30363d',
+    barText: '#9da7b3',
+    codeText: '#c9d1d9',
+    token: {
+      comment: '#8b949e',
+      string: '#a5d6ff',
+      number: '#79c0ff',
+      keyword: '#ff7b72',
+      title: '#d2a8ff',
+      builtin: '#ffa657',
+      attr: '#7ee787',
+      variable: '#c9d1d9',
+      type: '#f2cc60',
+      punctuation: '#c9d1d9'
+    }
+  },
+  {
+    id: 'github',
+    label: 'github',
+    panelBg: '#ffffff',
+    panelBorder: '#e5e7eb',
+    barBg: '#f6f8fa',
+    barBorder: '#e5e7eb',
+    barText: '#6b7280',
+    codeText: '#24292f',
+    token: {
+      comment: '#6a737d',
+      string: '#032f62',
+      number: '#005cc5',
+      keyword: '#d73a49',
+      title: '#6f42c1',
+      builtin: '#e36209',
+      attr: '#22863a',
+      variable: '#24292f',
+      type: '#005cc5',
+      punctuation: '#24292f'
+    }
+  },
+  {
+    id: 'monokai',
+    label: 'monokai',
+    panelBg: '#272822',
+    panelBorder: '#3f3f33',
+    barBg: '#2f3028',
+    barBorder: '#3f3f33',
+    barText: '#d4d4d4',
+    codeText: '#f8f8f2',
+    token: {
+      comment: '#75715e',
+      string: '#e6db74',
+      number: '#ae81ff',
+      keyword: '#f92672',
+      title: '#a6e22e',
+      builtin: '#66d9ef',
+      attr: '#fd971f',
+      variable: '#f8f8f2',
+      type: '#66d9ef',
+      punctuation: '#f8f8f2'
+    }
+  },
+  {
+    id: 'solarized-dark',
+    label: 'solarized-dark',
+    panelBg: '#002b36',
+    panelBorder: '#0b3e4b',
+    barBg: '#073642',
+    barBorder: '#0b3e4b',
+    barText: '#93a1a1',
+    codeText: '#93a1a1',
+    token: {
+      comment: '#586e75',
+      string: '#2aa198',
+      number: '#d33682',
+      keyword: '#859900',
+      title: '#268bd2',
+      builtin: '#cb4b16',
+      attr: '#b58900',
+      variable: '#93a1a1',
+      type: '#6c71c4',
+      punctuation: '#93a1a1'
+    }
+  },
+  {
+    id: 'solarized-light',
+    label: 'solarized-light',
+    panelBg: '#fdf6e3',
+    panelBorder: '#eee8d5',
+    barBg: '#f5efdc',
+    barBorder: '#eee8d5',
+    barText: '#657b83',
+    codeText: '#657b83',
+    token: {
+      comment: '#93a1a1',
+      string: '#2aa198',
+      number: '#d33682',
+      keyword: '#859900',
+      title: '#268bd2',
+      builtin: '#cb4b16',
+      attr: '#b58900',
+      variable: '#657b83',
+      type: '#6c71c4',
+      punctuation: '#657b83'
+    }
+  },
+  {
+    id: 'xcode',
+    label: 'xcode',
+    panelBg: '#f8fafc',
+    panelBorder: '#dce3ed',
+    barBg: '#eef2f7',
+    barBorder: '#dce3ed',
+    barText: '#4b5563',
+    codeText: '#1f2937',
+    token: {
+      comment: '#6b7280',
+      string: '#047857',
+      number: '#2563eb',
+      keyword: '#be123c',
+      title: '#1d4ed8',
+      builtin: '#0284c7',
+      attr: '#b45309',
+      variable: '#1f2937',
+      type: '#7c3aed',
+      punctuation: '#1f2937'
+    }
+  }
+])
+
 const TOUTIAO_STYLE_PRESET_MAP = Object.freeze(Object.fromEntries(TOUTIAO_STYLE_PRESET_LIST.map((item) => [item.id, item])))
 const WECHAT_LAYOUT_PRESET_MAP = Object.freeze(Object.fromEntries(WECHAT_LAYOUT_PRESET_LIST.map((item) => [item.id, item])))
 const WECHAT_CODE_THEME_PRESET_MAP = Object.freeze(Object.fromEntries(WECHAT_CODE_THEME_PRESET_LIST.map((item) => [item.id, item])))
+const TOUTIAO_CODE_THEME_PRESET_MAP = Object.freeze(
+  Object.fromEntries(TOUTIAO_CODE_THEME_PRESET_LIST.map((item) => [item.id, item]))
+)
 
 export const TOUTIAO_EXPORT_STYLE_OPTIONS = Object.freeze(TOUTIAO_STYLE_PRESET_LIST.map(({ id, label }) => ({ id, label })))
 export const WECHAT_EXPORT_STYLE_OPTIONS = Object.freeze(WECHAT_LAYOUT_PRESET_LIST.map(({ id, label }) => ({ id, label })))
 export const WECHAT_EXPORT_CODE_THEME_OPTIONS = Object.freeze(
   WECHAT_CODE_THEME_PRESET_LIST.map(({ id, label }) => ({ id, label }))
+)
+export const TOUTIAO_CODE_THEME_OPTIONS = Object.freeze(
+  TOUTIAO_CODE_THEME_PRESET_LIST.map(({ id, label }) => ({ id, label }))
 )
 
 const TOUTIAO_EXPORT_CSS = `#wenyan { line-height: 1.75; font-size: 16px; color: var(--tt-text, #1f2937); }
@@ -412,6 +661,132 @@ function resolveWechatCodeThemePreset(themeId) {
   return WECHAT_CODE_THEME_PRESET_MAP[themeId] || WECHAT_CODE_THEME_PRESET_MAP[DEFAULT_WECHAT_CODE_THEME_ID]
 }
 
+function resolveToutiaoCodeThemePreset(themeId) {
+  return TOUTIAO_CODE_THEME_PRESET_MAP[themeId] || TOUTIAO_CODE_THEME_PRESET_MAP.github
+}
+
+function clampNumber(value, min, max, fallback) {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return fallback
+  return Math.min(max, Math.max(min, numeric))
+}
+
+function normalizeHexColor(value) {
+  const hex = String(value || '').trim()
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toLowerCase() : ''
+}
+
+function hexToRgb(hex) {
+  const normalized = normalizeHexColor(hex)
+  if (!normalized) return null
+  return {
+    r: parseInt(normalized.slice(1, 3), 16),
+    g: parseInt(normalized.slice(3, 5), 16),
+    b: parseInt(normalized.slice(5, 7), 16)
+  }
+}
+
+function withAlpha(hex, alpha, fallback) {
+  const rgb = hexToRgb(hex)
+  if (!rgb) return fallback
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
+}
+
+function resolveExportFontStack(fontId, fallback = "-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue','Microsoft YaHei',Arial,sans-serif") {
+  const stacks = {
+    default: fallback,
+    follow: fallback,
+    sans: "-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue','Microsoft YaHei',Arial,sans-serif",
+    serif: "'Noto Serif SC','Songti SC','STSong','SimSun',serif",
+    mono: "ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace"
+  }
+  return stacks[fontId] || fallback
+}
+
+function resolveToutiaoParagraphPreset(optionId, fallback) {
+  const presets = {
+    small: 0,
+    normal: fallback,
+    large: fallback * 1.6,
+    xlarge: fallback * 2.2
+  }
+  return presets[optionId] ?? fallback
+}
+
+function normalizeToutiaoExportOptions(options = {}) {
+  const mergedParagraph = {
+    ...DEFAULT_TOUTIAO_PARAGRAPH_STYLE,
+    ...(options.toutiaoParagraph || {})
+  }
+  const mergedCode = {
+    ...DEFAULT_TOUTIAO_CODE_STYLE,
+    ...(options.toutiaoCode || {})
+  }
+
+  return {
+    styleId: options.styleId || DEFAULT_TOUTIAO_EXPORT_STYLE_ID,
+    toutiaoParagraph: {
+      followTheme: Boolean(mergedParagraph.followTheme),
+      fontSize: clampNumber(mergedParagraph.fontSize, 12, 18, DEFAULT_TOUTIAO_PARAGRAPH_STYLE.fontSize),
+      fontFamily: mergedParagraph.fontFamily || DEFAULT_TOUTIAO_PARAGRAPH_STYLE.fontFamily,
+      fontWeight: mergedParagraph.fontWeight || DEFAULT_TOUTIAO_PARAGRAPH_STYLE.fontWeight,
+      letterSpacing: mergedParagraph.letterSpacing || DEFAULT_TOUTIAO_PARAGRAPH_STYLE.letterSpacing,
+      lineHeight: mergedParagraph.lineHeight || DEFAULT_TOUTIAO_PARAGRAPH_STYLE.lineHeight,
+      paragraphSpacing: mergedParagraph.paragraphSpacing || DEFAULT_TOUTIAO_PARAGRAPH_STYLE.paragraphSpacing
+    },
+    toutiaoCode: {
+      followTheme: Boolean(mergedCode.followTheme),
+      macStyle: Boolean(mergedCode.macStyle),
+      fontSize: clampNumber(mergedCode.fontSize, 12, 16, DEFAULT_TOUTIAO_CODE_STYLE.fontSize),
+      highlightTheme: mergedCode.highlightTheme || DEFAULT_TOUTIAO_CODE_STYLE.highlightTheme
+    }
+  }
+}
+
+function normalizeWechatExportOptions(options = {}) {
+  const mergedFeatures = {
+    ...DEFAULT_WECHAT_FEATURES,
+    ...(options.wechatFeatures || {})
+  }
+  const mergedTypography = {
+    ...DEFAULT_WECHAT_TYPO,
+    ...(options.wechatTypography || {})
+  }
+
+  return {
+    styleId: options.styleId || DEFAULT_WECHAT_EXPORT_STYLE_ID,
+    codeThemeId: options.codeThemeId || DEFAULT_WECHAT_CODE_THEME_ID,
+    wechatFeatures: {
+      headingNumbering: Boolean(mergedFeatures.headingNumbering),
+      headingCenter: Boolean(mergedFeatures.headingCenter),
+      linkAsFootnote: Boolean(mergedFeatures.linkAsFootnote),
+      macCodeBlock: Boolean(mergedFeatures.macCodeBlock),
+      codeLineNumbers: Boolean(mergedFeatures.codeLineNumbers),
+      codeHorizontalScroll: Boolean(mergedFeatures.codeHorizontalScroll)
+    },
+    wechatTypography: {
+      themeColor: normalizeHexColor(mergedTypography.themeColor),
+      bodyFont: mergedTypography.bodyFont || DEFAULT_WECHAT_TYPO.bodyFont,
+      headingFont: mergedTypography.headingFont || DEFAULT_WECHAT_TYPO.headingFont,
+      quoteFont: mergedTypography.quoteFont || DEFAULT_WECHAT_TYPO.quoteFont,
+      bodyFontSize: clampNumber(mergedTypography.bodyFontSize, 12, 22, DEFAULT_WECHAT_TYPO.bodyFontSize),
+      lineHeight: clampNumber(mergedTypography.lineHeight, 1.4, 2.3, DEFAULT_WECHAT_TYPO.lineHeight),
+      paragraphSpacing: clampNumber(
+        mergedTypography.paragraphSpacing,
+        0,
+        48,
+        DEFAULT_WECHAT_TYPO.paragraphSpacing
+      ),
+      sidePadding: clampNumber(mergedTypography.sidePadding, 0, 48, DEFAULT_WECHAT_TYPO.sidePadding),
+      letterSpacing: clampNumber(mergedTypography.letterSpacing, 0, 2, DEFAULT_WECHAT_TYPO.letterSpacing),
+      paragraphIndent: Boolean(mergedTypography.paragraphIndent),
+      tableFontSize: clampNumber(mergedTypography.tableFontSize, 12, 20, DEFAULT_WECHAT_TYPO.tableFontSize),
+      codeFontSize: clampNumber(mergedTypography.codeFontSize, 11, 20, DEFAULT_WECHAT_TYPO.codeFontSize),
+      codeLineHeight: clampNumber(mergedTypography.codeLineHeight, 1.2, 2.4, DEFAULT_WECHAT_TYPO.codeLineHeight)
+    }
+  }
+}
+
 function buildToutiaoStyleVarsCss(styleId) {
   const preset = resolveToutiaoStylePreset(styleId)
   return Object.entries(preset.vars)
@@ -419,45 +794,124 @@ function buildToutiaoStyleVarsCss(styleId) {
     .join(' ')
 }
 
-function buildWechatStyles(styleId) {
-  const { palette } = resolveWechatLayoutPreset(styleId)
+function buildToutiaoTypographyCss(paragraphOptions, codeOptions) {
+  const cssParts = []
+
+  if (codeOptions && !codeOptions.followTheme) {
+    cssParts.push(`#wenyan pre { font-size: ${codeOptions.fontSize}px; }`)
+  }
+
+  if (!paragraphOptions || paragraphOptions.followTheme) {
+    return cssParts.join('\n')
+  }
+
+  const fontWeightMap = {
+    light: 400,
+    normal: 500,
+    bold: 700
+  }
+  const letterSpacingMap = {
+    small: '0px',
+    normal: '0.3px',
+    large: '0.6px',
+    xlarge: '1px'
+  }
+  const lineHeightMap = {
+    small: 1.6,
+    normal: 1.75,
+    large: 1.95,
+    xlarge: 2.1
+  }
+
+  const paragraphMarginBottom = resolveToutiaoParagraphPreset(paragraphOptions.paragraphSpacing, 1)
+
+  cssParts.push(`
+#wenyan {
+  font-size: ${paragraphOptions.fontSize}px;
+  font-family: ${resolveExportFontStack(paragraphOptions.fontFamily)};
+  font-weight: ${fontWeightMap[paragraphOptions.fontWeight] || fontWeightMap.normal};
+  letter-spacing: ${letterSpacingMap[paragraphOptions.letterSpacing] || letterSpacingMap.normal};
+  line-height: ${lineHeightMap[paragraphOptions.lineHeight] || lineHeightMap.normal};
+}
+#wenyan p {
+  margin-top: 0;
+  margin-bottom: ${paragraphMarginBottom}em;
+}
+`)
+
+  return cssParts.join('\n')
+}
+
+function buildWechatStyles(styleId, features, typography) {
+  const { palette: basePalette } = resolveWechatLayoutPreset(styleId)
+  const accent = typography.themeColor || basePalette.accent
+  const accentStrong = typography.themeColor || basePalette.accentStrong
+  const border = typography.themeColor
+    ? withAlpha(accent, 0.28, basePalette.border)
+    : basePalette.border
+  const surface = typography.themeColor
+    ? withAlpha(accent, 0.08, basePalette.surface)
+    : basePalette.surface
+  const tableStripe = typography.themeColor
+    ? withAlpha(accent, 0.06, basePalette.tableStripe)
+    : basePalette.tableStripe
+  const headingAlign = features.headingCenter ? 'center' : 'left'
+  const bodyFont = resolveExportFontStack(typography.bodyFont)
+  const headingFont = resolveExportFontStack(typography.headingFont, bodyFont)
+  const quoteFont = resolveExportFontStack(typography.quoteFont, bodyFont)
+  const paragraphIndent = typography.paragraphIndent ? '2em' : '0'
+
+  const palette = {
+    ...basePalette,
+    accent,
+    accentStrong,
+    border,
+    surface,
+    tableStripe
+  }
+
   return {
-    root: `max-width:100%;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue','Microsoft YaHei',Arial,sans-serif;color:${palette.text};background-color:#ffffff;font-size:15px;line-height:1.8;text-align:left;word-break:break-word;overflow-wrap:break-word;`,
-    h1: `margin:26px 0 20px;padding:0 0 12px;font-size:21px;font-weight:700;line-height:1.5;color:${palette.heading};border-bottom:2px solid ${palette.accent};text-align:left;letter-spacing:.4px;`,
-    h2: `margin:30px 0 16px;font-size:18px;font-weight:700;line-height:1.5;color:${palette.heading};letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;padding:0 0 9px;text-align:left;border-bottom:1px solid ${palette.border};`,
+    root: `max-width:100%;margin:0;padding:0 ${typography.sidePadding}px;font-family:${bodyFont};color:${palette.text};background-color:#ffffff;font-size:${typography.bodyFontSize}px;line-height:${typography.lineHeight};text-align:left;word-break:break-word;overflow-wrap:break-word;letter-spacing:${typography.letterSpacing}px;`,
+    h1: `margin:26px 0 20px;padding:0 0 12px;font-size:21px;font-weight:700;line-height:1.5;color:${palette.heading};border-bottom:2px solid ${palette.accent};text-align:${headingAlign};letter-spacing:.4px;font-family:${headingFont};`,
+    h2: `margin:30px 0 16px;font-size:18px;font-weight:700;line-height:1.5;color:${palette.heading};letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;padding:0 0 9px;text-align:${headingAlign};border-bottom:1px solid ${palette.border};font-family:${headingFont};`,
     h2Badge: `display:inline-block;margin-right:9px;padding:2px 8px;font-size:12px;font-weight:700;line-height:1.45;color:#ffffff;background-color:${palette.accent};border-radius:999px;vertical-align:1px;letter-spacing:.4px;`,
-    h3: `margin:22px 0 10px;padding-left:10px;font-size:16px;font-weight:700;line-height:1.5;color:${palette.heading};border-left:3px solid ${palette.accent};text-align:left;letter-spacing:.3px;`,
-    h4: `margin:18px 0 8px;font-size:15px;font-weight:700;line-height:1.55;color:${palette.heading};text-align:left;letter-spacing:.3px;`,
-    paragraph: `margin:0 0 16px;font-size:15px;line-height:1.85;color:${palette.text};text-align:justify;letter-spacing:.4px;word-break:break-word;overflow-wrap:break-word;`,
-    paragraphCompact: `margin:0;font-size:14px;line-height:1.8;color:${palette.text};text-align:left;letter-spacing:.3px;`,
-    blockquote: `margin:20px 0;padding:14px 17px;background-color:${palette.surface};border:1px solid ${palette.border};border-left:4px solid ${palette.accent};border-radius:8px;color:${palette.text};font-size:14px;line-height:1.8;text-align:left;`,
-    list: `margin:0 0 16px;padding-left:22px;color:${palette.text};text-align:left;`,
-    listItem: `margin:6px 0;font-size:15px;line-height:1.8;color:${palette.text};text-align:left;letter-spacing:.3px;`,
-    taskList: `margin:0 0 16px;padding-left:4px;color:${palette.text};text-align:left;list-style:none;`,
-    taskItem: `margin:6px 0;font-size:15px;line-height:1.8;color:${palette.text};text-align:left;letter-spacing:.3px;list-style:none;`,
+    h3: `margin:22px 0 10px;padding-left:10px;font-size:16px;font-weight:700;line-height:1.5;color:${palette.heading};border-left:3px solid ${palette.accent};text-align:${headingAlign};letter-spacing:.3px;font-family:${headingFont};`,
+    h4: `margin:18px 0 8px;font-size:15px;font-weight:700;line-height:1.55;color:${palette.heading};text-align:${headingAlign};letter-spacing:.3px;font-family:${headingFont};`,
+    paragraph: `margin:0 0 ${typography.paragraphSpacing}px;font-size:${typography.bodyFontSize}px;line-height:${typography.lineHeight};color:${palette.text};text-align:justify;letter-spacing:${typography.letterSpacing}px;word-break:break-word;overflow-wrap:break-word;text-indent:${paragraphIndent};`,
+    paragraphCompact: `margin:0;font-size:${Math.max(13, typography.bodyFontSize - 1)}px;line-height:${typography.lineHeight};color:${palette.text};text-align:left;letter-spacing:${Math.max(0.1, typography.letterSpacing - 0.1)}px;font-family:${quoteFont};`,
+    blockquote: `margin:20px 0;padding:14px 17px;background-color:${palette.surface};border:1px solid ${palette.border};border-left:4px solid ${palette.accent};border-radius:8px;color:${palette.text};font-size:${Math.max(13, typography.bodyFontSize - 1)}px;line-height:${typography.lineHeight};text-align:left;font-family:${quoteFont};`,
+    list: `margin:0 0 ${typography.paragraphSpacing}px;padding-left:22px;color:${palette.text};text-align:left;`,
+    listItem: `margin:6px 0;font-size:${typography.bodyFontSize}px;line-height:${typography.lineHeight};color:${palette.text};text-align:left;letter-spacing:${Math.max(0.1, typography.letterSpacing - 0.1)}px;`,
+    taskList: `margin:0 0 ${typography.paragraphSpacing}px;padding-left:4px;color:${palette.text};text-align:left;list-style:none;`,
+    taskItem: `margin:6px 0;font-size:${typography.bodyFontSize}px;line-height:${typography.lineHeight};color:${palette.text};text-align:left;letter-spacing:${Math.max(0.1, typography.letterSpacing - 0.1)}px;list-style:none;`,
     taskChecked: `color:${palette.accent};margin-right:6px;`,
     taskUnchecked: `color:${palette.taskUnchecked};margin-right:6px;`,
     strong: `font-weight:700;color:${palette.accentStrong};`,
     emphasis: `font-style:italic;color:${palette.text};`,
     deletion: `text-decoration:line-through;color:${palette.mutedText};`,
-    inlineCode: `font-size:13.5px;line-height:1.6;color:${palette.accentStrong};background-color:${palette.surface};border:1px solid ${palette.border};padding:2px 6px;margin:0 2px;border-radius:5px;word-break:break-word;`,
+    inlineCode: `font-size:${Math.max(12, typography.codeFontSize - 0.5)}px;line-height:1.6;color:${palette.accentStrong};background-color:${palette.surface};border:1px solid ${palette.border};padding:2px 6px;margin:0 2px;border-radius:5px;word-break:break-word;`,
     hr: `margin:28px 0;border:none;border-top:1px solid ${palette.border};`,
     image: 'display:block;max-width:100%;height:auto;margin:14px auto;border-radius:8px;',
     tableWrap: 'margin:20px 0;width:100%;overflow-x:auto;text-align:left;',
-    table: `width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px;line-height:1.65;text-align:left;border-top:2px solid ${palette.heading};border-bottom:1px solid ${palette.border};`,
-    th: `padding:10px 12px;background-color:${palette.surface};color:${palette.heading};font-weight:700;text-align:left;border:1px solid ${palette.border};word-break:break-word;`,
-    td: `padding:9px 12px;border:1px solid ${palette.border};color:${palette.text};text-align:left;vertical-align:top;word-break:break-word;`,
+    table: `width:100%;table-layout:fixed;border-collapse:collapse;font-size:${typography.tableFontSize}px;line-height:1.65;text-align:left;border-top:2px solid ${palette.heading};border-bottom:1px solid ${palette.border};`,
+    th: `padding:10px 12px;background-color:${palette.surface};color:${palette.heading};font-weight:700;text-align:left;border:1px solid ${palette.border};word-break:break-word;font-family:${headingFont};`,
+    td: `padding:9px 12px;border:1px solid ${palette.border};color:${palette.text};text-align:left;vertical-align:top;word-break:break-word;font-family:${bodyFont};`,
     tableStripe: palette.tableStripe,
+    link: `color:${palette.accent};text-decoration:none;border-bottom:1px solid ${palette.border};font-weight:500;word-break:break-word;`,
     linkSup: `font-size:12px;line-height:1.4;color:${palette.accent};font-weight:700;margin-left:2px;`,
     footnoteWrap: `margin-top:32px;padding-top:16px;border-top:1px solid ${palette.border};text-align:left;`,
-    footnoteTitle: `margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.5;color:${palette.heading};text-align:left;`,
+    footnoteTitle: `margin:0 0 10px;font-size:14px;font-weight:700;line-height:1.5;color:${palette.heading};text-align:left;font-family:${headingFont};`,
     footnoteLine: `margin:4px 0;font-size:12.5px;line-height:1.65;color:${palette.mutedText};text-align:left;word-break:break-word;`,
     footnoteLink: `color:${palette.accent};text-decoration:none;border-bottom:1px solid ${palette.border};font-weight:500;word-break:break-word;`
   }
 }
 
-function buildWechatCodeThemeStyles(themeId) {
+function buildWechatCodeThemeStyles(themeId, features, typography) {
   const theme = resolveWechatCodeThemePreset(themeId)
+  const wrapMode = features.codeHorizontalScroll ? 'pre' : 'pre-wrap'
+  const wordBreak = features.codeHorizontalScroll ? 'normal' : 'break-word'
+  const overflowWrap = features.codeHorizontalScroll ? 'normal' : 'break-word'
+
   return {
     codePanel: `margin:18px 0;width:100%;box-sizing:border-box;background-color:${theme.panelBg};border-radius:9px;overflow-x:auto;border:1px solid ${theme.panelBorder};text-align:left;`,
     codeBar: `display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background-color:${theme.barBg};border-bottom:1px solid ${theme.barBorder};font-size:12px;line-height:1.5;color:${theme.barText};text-align:left;`,
@@ -466,7 +920,12 @@ function buildWechatCodeThemeStyles(themeId) {
     codeDotYellow: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#febc2e;',
     codeDotGreen: 'display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#28c840;',
     codeLang: 'font-size:11px;letter-spacing:1px;text-transform:uppercase;',
-    codeContent: `display:block;margin:0;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.65;color:${theme.codeText};text-align:left;white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;`,
+    codeContent: `display:block;margin:0;padding:14px 16px;overflow-x:auto;font-size:${typography.codeFontSize}px;line-height:${typography.codeLineHeight};color:${theme.codeText};text-align:left;white-space:${wrapMode};word-break:${wordBreak};overflow-wrap:${overflowWrap};`,
+    codePlainWrap: `margin:18px 0;padding:14px 16px;background-color:${theme.panelBg};border:1px solid ${theme.panelBorder};border-radius:9px;overflow-x:auto;`,
+    codePlainContent: `display:block;margin:0;color:${theme.codeText};font-size:${typography.codeFontSize}px;line-height:${typography.codeLineHeight};white-space:${wrapMode};word-break:${wordBreak};overflow-wrap:${overflowWrap};`,
+    codeLineWrap: `display:grid;grid-template-columns:auto 1fr;column-gap:12px;white-space:pre;`,
+    codeLineNo: `display:inline-block;min-width:24px;padding-right:4px;text-align:right;color:${withAlpha(theme.codeText, 0.45, theme.codeText)};user-select:none;`,
+    codeLineBody: 'display:inline-block;white-space:pre;',
     codeToken: theme.token
   }
 }
@@ -747,6 +1206,23 @@ async function highlightCodeForWechat(codeText, language, doc, tokenTheme) {
   }
 }
 
+async function buildLineNumberCodeHtml(source, language, doc, tokenTheme, codeThemeStyles) {
+  const lines = normalizeCodeText(source).split('\n')
+  if (!lines.length) lines.push('')
+
+  const rows = await Promise.all(
+    lines.map(async (line, index) => {
+      const highlighted = await highlightCodeForWechat(line || ' ', language, doc, tokenTheme)
+      const safeLine = highlighted || '&nbsp;'
+      return `<span style="${codeThemeStyles.codeLineWrap}"><span style="${codeThemeStyles.codeLineNo}">${
+        index + 1
+      }</span><span style="${codeThemeStyles.codeLineBody}">${safeLine}</span></span>`
+    })
+  )
+
+  return rows.join('')
+}
+
 function getWechatAlertConfig(type) {
   const token = String(type || '').trim().toUpperCase()
   const mapping = {
@@ -827,42 +1303,94 @@ function transformWechatAlerts(root, doc, styles) {
   })
 }
 
-async function highlightToutiaoCodeBlocks(root) {
-  const hljs = await getHighlightJs()
-  const blocks = [...root.querySelectorAll('pre > code')]
+async function highlightToutiaoCodeBlocks(root, doc, codeOptions) {
+  const theme = resolveToutiaoCodeThemePreset(codeOptions.highlightTheme)
+  const blocks = [...root.querySelectorAll('pre')]
 
-  blocks.forEach((code) => {
+  for (const pre of blocks) {
+    const code = pre.querySelector('code') || pre
     const language = getCodeLanguage(code)
-    const source = normalizeCodeText(code.textContent || '')
+    const source = code.textContent || ''
+    const highlighted = await highlightCodeForWechat(source, language, doc, theme.token)
 
-    if (!source.trim()) {
-      code.classList.add('hljs')
-      return
+    const normalizedSource = normalizeCodeText(source)
+    const bodyContent = highlighted || escapeHtml(normalizedSource)
+
+    if (!codeOptions.macStyle) {
+      setInlineStyle(
+        pre,
+        `margin:1em 0.5em;padding:0.8em 1em;border-radius:8px;border:1px solid ${theme.panelBorder};background:${theme.panelBg};overflow-x:auto;`
+      )
+      setInlineStyle(
+        code,
+        `display:block;margin:0;padding:0;font-size:${codeOptions.fontSize}px;line-height:1.75;color:${theme.codeText};white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;`
+      )
+      code.innerHTML = bodyContent
+      continue
     }
 
-    try {
-      if (language && hljs.getLanguage(language)) {
-        code.innerHTML = hljs.highlight(source, {
-          language,
-          ignoreIllegals: true
-        }).value
-      } else {
-        code.innerHTML = hljs.highlightAuto(source).value
-      }
-    } catch {
-      code.textContent = source
-    }
+    const panel = doc.createElement('section')
+    setInlineStyle(
+      panel,
+      `margin:1em 0.5em;border-radius:8px;border:1px solid ${theme.panelBorder};background:${theme.panelBg};overflow:hidden;`
+    )
 
-    code.classList.add('hljs')
-    if (language) code.classList.add(`language-${language}`)
-  })
+    const titleBar = doc.createElement('section')
+    setInlineStyle(
+      titleBar,
+      `display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:${theme.barBg};border-bottom:1px solid ${theme.barBorder};font-size:11px;color:${theme.barText};`
+    )
+
+    const dots = doc.createElement('span')
+    setInlineStyle(dots, 'display:inline-flex;align-items:center;gap:6px;')
+
+    const dotRed = doc.createElement('span')
+    const dotYellow = doc.createElement('span')
+    const dotGreen = doc.createElement('span')
+    setInlineStyle(dotRed, 'display:inline-block;width:9px;height:9px;border-radius:999px;background:#ff5f57;')
+    setInlineStyle(dotYellow, 'display:inline-block;width:9px;height:9px;border-radius:999px;background:#febc2e;')
+    setInlineStyle(dotGreen, 'display:inline-block;width:9px;height:9px;border-radius:999px;background:#28c840;')
+    dots.append(dotRed, dotYellow, dotGreen)
+
+    const lang = doc.createElement('span')
+    setInlineStyle(lang, 'text-transform:uppercase;letter-spacing:0.8px;')
+    lang.textContent = language || 'text'
+
+    titleBar.append(dots, lang)
+
+    const body = doc.createElement('code')
+    setInlineStyle(
+      body,
+      `display:block;padding:12px 14px;font-size:${codeOptions.fontSize}px;line-height:1.75;color:${theme.codeText};white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;overflow-x:auto;`
+    )
+    body.innerHTML = bodyContent
+
+    panel.append(titleBar, body)
+    pre.replaceWith(panel)
+  }
 }
 
-async function transformWechatCodeBlocks(root, doc, styles, codeThemeStyles) {
+async function transformWechatCodeBlocks(root, doc, styles, codeThemeStyles, features) {
   const blocks = [...root.querySelectorAll('pre')]
   for (const pre of blocks) {
     const code = pre.querySelector('code') || pre
     const language = getCodeLanguage(code)
+
+    const highlighted = features.codeLineNumbers
+      ? await buildLineNumberCodeHtml(code.textContent || '', language, doc, codeThemeStyles.codeToken, codeThemeStyles)
+      : await highlightCodeForWechat(
+          code.textContent || '',
+          language,
+          doc,
+          codeThemeStyles.codeToken
+        )
+
+    if (!features.macCodeBlock) {
+      setInlineStyle(pre, codeThemeStyles.codePlainWrap)
+      setInlineStyle(code, codeThemeStyles.codePlainContent)
+      code.innerHTML = highlighted || escapeHtml(normalizeCodeText(code.textContent || ''))
+      continue
+    }
 
     const panel = doc.createElement('section')
     panel.dataset.moxieWechatCode = '1'
@@ -891,12 +1419,7 @@ async function transformWechatCodeBlocks(root, doc, styles, codeThemeStyles) {
     const body = doc.createElement('code')
     body.dataset.moxieWechatCodeBody = '1'
     setInlineStyle(body, codeThemeStyles.codeContent)
-    body.innerHTML = await highlightCodeForWechat(
-      code.textContent || '',
-      language,
-      doc,
-      codeThemeStyles.codeToken
-    )
+    body.innerHTML = highlighted || escapeHtml(normalizeCodeText(code.textContent || ''))
 
     panel.append(titleBar, body)
     pre.replaceWith(panel)
@@ -1011,10 +1534,17 @@ function appendWechatFootnotes(root, doc, footnotes, styles) {
 }
 
 async function buildWechatSection(html, options = {}) {
-  const styleId = options.styleId || DEFAULT_WECHAT_EXPORT_STYLE_ID
-  const codeThemeId = options.codeThemeId || DEFAULT_WECHAT_CODE_THEME_ID
-  const styles = buildWechatStyles(styleId)
-  const codeThemeStyles = buildWechatCodeThemeStyles(codeThemeId)
+  const normalizedOptions = normalizeWechatExportOptions(options)
+  const styles = buildWechatStyles(
+    normalizedOptions.styleId,
+    normalizedOptions.wechatFeatures,
+    normalizedOptions.wechatTypography
+  )
+  const codeThemeStyles = buildWechatCodeThemeStyles(
+    normalizedOptions.codeThemeId,
+    normalizedOptions.wechatFeatures,
+    normalizedOptions.wechatTypography
+  )
 
   const parser = new DOMParser()
   const documentNode = parser.parseFromString(`<section data-moxie-root="1">${html}</section>`, 'text/html')
@@ -1025,7 +1555,13 @@ async function buildWechatSection(html, options = {}) {
 
   transformWechatAlerts(root, documentNode, styles)
 
-  await transformWechatCodeBlocks(root, documentNode, styles, codeThemeStyles)
+  await transformWechatCodeBlocks(
+    root,
+    documentNode,
+    styles,
+    codeThemeStyles,
+    normalizedOptions.wechatFeatures
+  )
   transformWechatTables(root, documentNode, styles)
   transformWechatTaskLists(root, documentNode, styles)
 
@@ -1036,10 +1572,12 @@ async function buildWechatSection(html, options = {}) {
     h2Index += 1
     setInlineStyle(heading, styles.h2)
     heading.id = `section-${h2Index}`
-    const badge = documentNode.createElement('span')
-    setInlineStyle(badge, styles.h2Badge)
-    badge.textContent = formatIndex(h2Index)
-    heading.prepend(badge)
+    if (normalizedOptions.wechatFeatures.headingNumbering) {
+      const badge = documentNode.createElement('span')
+      setInlineStyle(badge, styles.h2Badge)
+      badge.textContent = formatIndex(h2Index)
+      heading.prepend(badge)
+    }
   })
 
   root.querySelectorAll('h3').forEach((heading) => setInlineStyle(heading, styles.h3))
@@ -1076,11 +1614,15 @@ async function buildWechatSection(html, options = {}) {
     setInlineStyle(node, styles.inlineCode)
   })
 
+  root.querySelectorAll('a[href]').forEach((node) => setInlineStyle(node, styles.link))
+
   root.querySelectorAll('img').forEach((image) => setInlineStyle(image, styles.image))
   root.querySelectorAll('hr').forEach((line) => setInlineStyle(line, styles.hr))
 
-  const footnotes = collectWechatFootnotes(root, documentNode, styles)
-  appendWechatFootnotes(root, documentNode, footnotes, styles)
+  if (normalizedOptions.wechatFeatures.linkAsFootnote) {
+    const footnotes = collectWechatFootnotes(root, documentNode, styles)
+    appendWechatFootnotes(root, documentNode, footnotes, styles)
+  }
 
   return root.outerHTML
 }
@@ -1142,8 +1684,12 @@ ${body}
 }
 
 export async function buildToutiaoExportHtml(title, markdown, options = {}) {
-  const styleId = options.styleId || DEFAULT_TOUTIAO_EXPORT_STYLE_ID
-  const styleVarsCss = buildToutiaoStyleVarsCss(styleId)
+  const normalizedOptions = normalizeToutiaoExportOptions(options)
+  const styleVarsCss = buildToutiaoStyleVarsCss(normalizedOptions.styleId)
+  const toutiaoTypographyCss = buildToutiaoTypographyCss(
+    normalizedOptions.toutiaoParagraph,
+    normalizedOptions.toutiaoCode
+  )
 
   const [body, embeddedKatexCss] = await Promise.all([
     renderExportBody(markdown),
@@ -1153,7 +1699,14 @@ export async function buildToutiaoExportHtml(title, markdown, options = {}) {
   const parser = new DOMParser()
   const toutiaoDoc = parser.parseFromString(`<section id="wenyan">${body}</section>`, 'text/html')
   const section = toutiaoDoc.querySelector('#wenyan')
-  if (section) await highlightToutiaoCodeBlocks(section)
+  if (section) {
+    await highlightToutiaoCodeBlocks(section, toutiaoDoc, {
+      ...normalizedOptions.toutiaoCode,
+      macStyle: normalizedOptions.toutiaoCode.followTheme
+        ? false
+        : normalizedOptions.toutiaoCode.macStyle
+    })
+  }
   const article = section?.innerHTML || body
 
   return `<!doctype html>
@@ -1184,14 +1737,8 @@ export async function buildToutiaoExportHtml(title, markdown, options = {}) {
     border-radius: 8px;
   }
   ${TOUTIAO_EXPORT_CSS}
+  ${toutiaoTypographyCss}
   pre { background: var(--tt-code-bg, #ffffff); }
-  pre code.hljs { display: block; overflow-x: auto; padding: 1em; }
-  code.hljs { padding: 3px 5px; }
-  .hljs-comment, .hljs-quote { color: #6a737d; }
-  .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: #d73a49; }
-  .hljs-string, .hljs-doctag, .hljs-regexp { color: #032f62; }
-  .hljs-number, .hljs-literal, .hljs-variable, .hljs-template-variable, .hljs-attr { color: #005cc5; }
-  .hljs-title, .hljs-section, .hljs-name { color: #6f42c1; }
 </style>
 <style>${embeddedKatexCss}</style>
 </head>
@@ -1207,11 +1754,12 @@ ${article}
 }
 
 export async function buildWechatExportHtml(title, markdown, options = {}) {
+  const normalizedOptions = normalizeWechatExportOptions(options)
   const [body, embeddedKatexCss] = await Promise.all([
     renderExportBody(markdown),
     getEmbeddedKatexCss()
   ])
-  const section = await buildWechatSection(body, options)
+  const section = await buildWechatSection(body, normalizedOptions)
 
   return `<!doctype html>
 <html lang="zh-CN">
