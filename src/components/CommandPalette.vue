@@ -401,7 +401,7 @@ function onKeydown(event) {
 
         <div class="flex items-center justify-between border-t border-border bg-muted/35 px-4 py-2 text-[11px] text-muted-foreground">
           <span>↑↓ 选择 · Enter 执行 · 输入 # 搜标题</span>
-          <span>墨写命令面板</span>
+          <span>素笺命令面板</span>
         </div>
       </div>
     </div>

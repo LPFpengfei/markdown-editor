@@ -16,14 +16,14 @@ const focusModePlugin = {
   description: '淡化光标之外的内容，专注当前段落',
   onLoad(api) {
     api.addStyle(`
-      .crepe-host .milkdown .ProseMirror.moxie-focus > * {
+      .crepe-host .milkdown .ProseMirror.sujian-focus > * {
         opacity: 0.32;
         transition: opacity 0.15s ease;
       }
     `)
 
     const activeStyle = document.createElement('style')
-    activeStyle.dataset.moxiePlugin = 'focus-mode-active'
+    activeStyle.dataset.sujianPlugin = 'focus-mode-active'
     document.head.appendChild(activeStyle)
 
     let currentEditor = null
@@ -71,10 +71,10 @@ const focusModePlugin = {
         activeIndex = firstVisible ? [...editor.children].indexOf(firstVisible) + 1 : 0
       }
 
-      editor.classList.toggle('moxie-focus', !blurred)
+      editor.classList.toggle('sujian-focus', !blurred)
       activeStyle.textContent =
         !blurred && activeIndex
-          ? `.crepe-host .milkdown .ProseMirror.moxie-focus > :nth-child(${activeIndex}) { opacity: 1; }`
+          ? `.crepe-host .milkdown .ProseMirror.sujian-focus > :nth-child(${activeIndex}) { opacity: 1; }`
           : ''
     }
 
@@ -95,7 +95,7 @@ const focusModePlugin = {
       observer.disconnect()
       document.removeEventListener('selectionchange', handleSelectionChange)
       activeStyle.remove()
-      currentEditor?.classList.remove('moxie-focus')
+      currentEditor?.classList.remove('sujian-focus')
     }
   },
   onUnload() {
@@ -135,10 +135,10 @@ const selectionToolbarPlugin = {
   name: '选中格式工具条',
   description: '选中文字时显示快捷格式按钮',
   onLoad() {
-    document.documentElement.classList.add('moxie-selection-toolbar-enabled')
+    document.documentElement.classList.add('sujian-selection-toolbar-enabled')
   },
   onUnload() {
-    document.documentElement.classList.remove('moxie-selection-toolbar-enabled')
+    document.documentElement.classList.remove('sujian-selection-toolbar-enabled')
   },
 }
 
@@ -165,7 +165,7 @@ const readingProgressPlugin = {
   description: '在编辑区顶部显示 2px 极细实时滚动进度线',
   onLoad() {
     const bar = document.createElement('div')
-    bar.dataset.moxiePlugin = 'reading-progress'
+    bar.dataset.sujianPlugin = 'reading-progress'
     bar.style.cssText =
       'position:fixed;top:0;left:0;height:2px;width:0%;z-index:45;pointer-events:none;background:hsl(var(--primary));opacity:0.75;transition:width 80ms linear;'
     document.body.appendChild(bar)

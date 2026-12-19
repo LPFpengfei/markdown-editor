@@ -1,5 +1,5 @@
 /*
- * 墨写对 Milkdown Crepe 的 Typora 风格覆盖。
+ * 素笺对 Milkdown Crepe 的 Typora 风格覆盖。
  * 这些规则来自目标站点构建产物中的自定义层，保持选择器与数值一致。
  */
 body .milkdown {
@@ -136,11 +136,11 @@ html.dark
 }
 
 .crepe-host .milkdown .ProseMirror-focused .prosemirror-virtual-cursor-animation {
-  animation: moxie-code-caret-blink 1.2s steps(1) infinite;
+  animation: sujian-code-caret-blink 1.2s steps(1) infinite;
   animation-delay: 0s;
 }
 
-@keyframes moxie-code-caret-blink {
+@keyframes sujian-code-caret-blink {
   0%,
   49% {
     opacity: 1;
@@ -388,7 +388,7 @@ html.dark .crepe-host .milkdown .ProseMirror hr {
   background: var(--typora-code-background);
 }
 
-.crepe-host .milkdown .moxie-markdown-syntax {
+.crepe-host .milkdown .sujian-markdown-syntax {
   color: #a7a7a7;
   opacity: 1;
   font-family: var(--crepe-font-code);
@@ -405,16 +405,16 @@ html.dark .crepe-host .milkdown .ProseMirror hr {
   user-select: none;
 }
 
-.crepe-host .milkdown .ProseMirror:not(:focus-within) .moxie-markdown-syntax {
+.crepe-host .milkdown .ProseMirror:not(:focus-within) .sujian-markdown-syntax {
   display: none;
 }
 
-.crepe-host .milkdown .moxie-markdown-block-syntax {
+.crepe-host .milkdown .sujian-markdown-block-syntax {
   font-size: 0.75em;
 }
 
-html:not(.moxie-selection-toolbar-enabled) .crepe-host .milkdown .milkdown-toolbar,
-.crepe-host .milkdown.moxie-toolbar-pointer-down .milkdown-toolbar {
+html:not(.sujian-selection-toolbar-enabled) .crepe-host .milkdown .milkdown-toolbar,
+.crepe-host .milkdown.sujian-toolbar-pointer-down .milkdown-toolbar {
   display: none;
 }
 

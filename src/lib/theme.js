@@ -1,10 +1,10 @@
 /**
  * 主题系统：预设、自定义颜色、排版与 CSS 变量注入。
- * 行为对齐 mdeditor.cn 的 bundles 实现，存储键为 `moxie:theme`。
+ * 主题系统：预设、自定义颜色、排版与 CSS 变量注入，存储键为 `sujian:theme`。
  */
 
-export const THEME_STORAGE_KEY = 'moxie:theme'
-export const THEME_STYLE_ID = 'moxie-theme-override'
+export const THEME_STORAGE_KEY = 'sujian:theme'
+export const THEME_STYLE_ID = 'sujian-theme-override'
 
 export const FONT_STACKS = [
   {

@@ -9,8 +9,8 @@ import { toast } from './toast.js'
  * 始终有可用图片。
  */
 
-export const IMAGEBED_STORAGE_KEY = 'moxie:imagebed'
-export const IMAGEBED_CACHE_KEY = 'moxie:imagebed:cache'
+export const IMAGEBED_STORAGE_KEY = 'sujian:imagebed'
+export const IMAGEBED_CACHE_KEY = 'sujian:imagebed:cache'
 
 export const DEFAULT_IMAGEBED_SETTINGS = {
   type: 'embed',
@@ -24,7 +24,7 @@ export const DEFAULT_IMAGEBED_SETTINGS = {
     secretKey: '',
     bucket: '',
     domain: '',
-    prefix: 'moxie/'
+    prefix: 'sujian/'
   }
 }
 
@@ -266,7 +266,7 @@ export async function testUpload(settings = loadImageBedSettings()) {
       'image/png'
     )
   })
-  const file = new File([blob], 'moxie-test.png', { type: 'image/png' })
+  const file = new File([blob], 'sujian-test.png', { type: 'image/png' })
   const hash = await sha256Hex(file)
   if (settings.type === 'smms') return uploadToSmms(file, settings.smms)
   if (settings.type === 'qiniu') return uploadToQiniu(file, settings.qiniu, hash)

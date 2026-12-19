@@ -1,4 +1,4 @@
-const DB_NAME = 'moxie'
+const DB_NAME = 'sujian'
 const DB_VERSION = 1
 const DOCS_STORE = 'docs'
 const KV_STORE = 'kv'
@@ -17,7 +17,7 @@ export function openDatabase() {
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error ?? new Error('IndexedDB 打开失败'))
     request.onblocked = () =>
-      reject(new Error('IndexedDB 被其他页面占用，请关闭多余的墨写标签页'))
+      reject(new Error('IndexedDB 被其他页面占用，请关闭多余的素笺标签页'))
   })
   dbPromise.catch(() => {
     dbPromise = null

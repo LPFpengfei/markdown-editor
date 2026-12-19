@@ -1,7 +1,7 @@
 // 目标站 mdeditor.cn 的插件注册器复刻。
 // 行为与持久化键按线上 bundle 复刻，不做额外抽象。
 
-const PLUGINS_STORAGE_KEY = 'moxie:plugins'
+const PLUGINS_STORAGE_KEY = 'sujian:plugins'
 
 function readEnabledState() {
   try {
@@ -109,7 +109,7 @@ export class PluginRegistry {
     try {
       entry.plugin.onLoad(api)
     } catch (error) {
-      console.error(`[moxie] 插件 ${id} 加载失败`, error)
+      console.error(`[sujian] 插件 ${id} 加载失败`, error)
       this.cb.notify(`插件「${entry.plugin.name}」加载失败`)
     }
   }
@@ -120,7 +120,7 @@ export class PluginRegistry {
     try {
       entry.plugin.onUnload?.()
     } catch (error) {
-      console.error(`[moxie] 插件 ${id} 卸载失败`, error)
+      console.error(`[sujian] 插件 ${id} 卸载失败`, error)
     }
     entry.cleanups.forEach((cleanup) => cleanup())
     entry.cleanups = []
@@ -130,7 +130,7 @@ export class PluginRegistry {
   }
 
   buildAPI(entry) {
-    const storagePrefix = `moxie:plugin:${entry.plugin.id}:`
+    const storagePrefix = `sujian:plugin:${entry.plugin.id}:`
     return {
       getMarkdown: this.cb.getMarkdown,
       setMarkdown: this.cb.setMarkdown,
@@ -152,7 +152,7 @@ export class PluginRegistry {
       },
       addStyle: (css) => {
         const style = document.createElement('style')
-        style.dataset.moxiePlugin = entry.plugin.id
+        style.dataset.sujianPlugin = entry.plugin.id
         style.textContent = css
         document.head.appendChild(style)
         const remove = () => style.remove()

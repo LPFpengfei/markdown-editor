@@ -21,8 +21,8 @@ import { toast } from './toast.js'
  * 目标站保持一致，否则多设备来回同步会产生误删或旧数据覆盖。
  */
 
-export const WEBDAV_STORAGE_KEY = 'moxie:webdav'
-export const WEBDAV_LAST_KEY = 'moxie:webdav:last'
+export const WEBDAV_STORAGE_KEY = 'sujian:webdav'
+export const WEBDAV_LAST_KEY = 'sujian:webdav:last'
 export const WEBDAV_TIMEOUT = 15000
 export const WEBDAV_AUTO_SYNC_INTERVAL = 5 * 60 * 1000
 
@@ -30,7 +30,7 @@ export const DEFAULT_WEBDAV_SETTINGS = {
   url: '',
   username: '',
   password: '',
-  dir: '/moxie',
+  dir: '/sujian',
   autoSync: false
 }
 
@@ -90,7 +90,7 @@ function basicAuth(username, password) {
 
 function resolveUrls(settings) {
   const base = `${settings.url.trim().replace(/\/+$/, '')}/`
-  const dir = (settings.dir.trim() || '/moxie').replace(/^\/+|\/+$/g, '')
+  const dir = (settings.dir.trim() || '/sujian').replace(/^\/+|\/+$/g, '')
   return {
     dirUrl: `${base}${dir}`,
     metaUrl: `${base}${dir}/meta.json`,
@@ -142,7 +142,7 @@ export async function testConnection(settings) {
 async function ensureRemoteDirs(settings) {
   const base = settings.url.trim().replace(/\/+$/, '')
   const segments = [
-    ...(settings.dir.trim() || '/moxie').replace(/^\/+|\/+$/g, '').split('/'),
+    ...(settings.dir.trim() || '/sujian').replace(/^\/+|\/+$/g, '').split('/'),
     'docs'
   ]
   let url = base

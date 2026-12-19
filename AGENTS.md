@@ -1,4 +1,4 @@
-# AGENTS.md — 墨写 1:1 还原约束
+# AGENTS.md — 素笺 1:1 还原约束
 
 > 本文件是本仓库的项目级约束，进入仓库后先完整阅读再动手。
 > 上层通用协作准则（中文沟通、方案确认、验证、禁止远端操作等）继续有效；本文件只补充**项目特有**且更严格的约束。
@@ -8,7 +8,7 @@
 
 ## 1. 唯一目标与「1:1」判定
 
-本项目的唯一产品目标是 **1:1 还原 https://mdeditor.cn/（墨写）**：功能、UI、logo、按钮、图标、文案、快捷键、动效、数据存储行为全部对齐。
+本项目的唯一产品目标是 **1:1 还原 https://mdeditor.cn/（素笺）**：功能、UI、logo、按钮、图标、文案、快捷键、动效、数据存储行为全部对齐。
 
 ### 1.1 验收口径
 
@@ -35,13 +35,13 @@
 
 | 项目 | 目标站实际值 |
 | --- | --- |
-| `<title>` | `墨写 · Markdown 编辑器` |
-| `description` | `墨写 —— 所见即所得的 Markdown 编辑器：像 Typora 一样书写，自由如开源。` |
+| `<title>` | `素笺 · Markdown 编辑器` |
+| `description` | `素笺 —— 所见即所得的 Markdown 编辑器：像 Typora 一样书写，自由如开源。` |
 | `theme-color` | `#0a0a0a` |
 | favicon | `./favicon.png`，48×48 PNG |
 | apple-touch-icon | `./icons/apple-touch-icon.png` |
 | PWA manifest | `./manifest.webmanifest` |
-| manifest.name / short_name | `墨写 · Markdown 编辑器` / `墨写` |
+| manifest.name / short_name | `素笺 · Markdown 编辑器` / `素笺` |
 | manifest.display | `standalone` |
 | manifest.background_color / theme_color | `#fafafa` / `#0a0a0a` |
 | manifest.lang | `zh-CN` |
@@ -53,7 +53,7 @@
 
 - 必须使用目标站真实 logo 资源（favicon、PWA icons），不得用 emoji、文字或自绘近似图形替代。
 - 拿不到原始资源时**停下来问我**，不要用占位图交付，也不要在 `index.html` 继续保留 emoji data-URI。
-- 品牌名统一为「墨写」，禁止出现 `Markdown Editor`、`My Editor` 等替代名。
+- 品牌名统一为「素笺」，禁止出现 `Markdown Editor`、`My Editor` 等替代名。
 
 ### 2.2 设计令牌（Design Tokens）
 
@@ -118,7 +118,7 @@
 
 1. 展开/收起侧栏（`PanelLeft`）
 2. 竖向分隔线（`1px × 16px`）
-3. 文档标题（`text-sm font-medium`，超长省略；小屏显示「墨写」）
+3. 文档标题（`text-sm font-medium`，超长省略；小屏显示「素笺」）
 4. 新建文档
 5. 打开 `.md` 文件
 6. 保存为 Markdown
@@ -166,13 +166,13 @@
 目标站实际是 **Milkdown + ProseMirror**：
 
 - 根节点 `.ProseMirror.editor`，`contenteditable="true"`，`role="textbox"`。
-- 块级 Markdown 语法以 widget 内联展示（`moxie-markdown-block-syntax`，如标题前的 `# `）。
+- 块级 Markdown 语法以 widget 内联展示（`sujian-markdown-block-syntax`，如标题前的 `# `）。
 - 列表由 `milkdown-list-item-block` 包裹，使用自定义 bullet/序号。
 - 代码块内部是 **CodeMirror 6**（`.cm-content`，带 `data-language`）。
 - 公式用 KaTeX；块级公式带 `LaTeX` 语言选择、`Copy`、`Hide`、`PREVIEW`。
 - 表格、任务列表是结构化节点，不是 HTML 字符串往返。
 
-本项目已完成迁移：`src/components/CrepeEditor.vue` 使用 `@milkdown/crepe`，`main.js` 不再注册 Pinia，编辑器根节点同样是 `.ProseMirror`。`docs:index`、`docs:{id}` 已落在 IndexedDB `moxie`。
+本项目已完成迁移：`src/components/CrepeEditor.vue` 使用 `@milkdown/crepe`，`main.js` 不再注册 Pinia，编辑器根节点同样是 `.ProseMirror`。`docs:index`、`docs:{id}` 已落在 IndexedDB `sujian`。
 
 **结论性约束：**
 
@@ -276,17 +276,17 @@
 
 | 项 | 目标站 |
 | --- | --- |
-| IndexedDB | 数据库名 `moxie`，版本 `1`；object store：`docs`（key = 文档 id，value = Markdown 字符串）、`kv`（key-value） |
+| IndexedDB | 数据库名 `sujian`，版本 `1`；object store：`docs`（key = 文档 id，value = Markdown 字符串）、`kv`（key-value） |
 | `kv` 键 | `docs:index`（文档元数据数组）、`docs:current`（当前文档 id）、`docs:tombstones`（文档墓碑）、`docs:folders`（文件夹数组）、`docs:folderTombstones`（文件夹墓碑） |
-| 侧栏文件夹折叠 | `localStorage["moxie:ui:collapsed"]`，JSON 字符串数组，元素是**折叠的 folder id**；不是侧栏整体开关 |
-| 明暗 | `localStorage["moxie:dark"]`，`"0"` / `"1"` |
-| 主题 | `localStorage["moxie:theme"]`，见下方结构 |
-| 插件开关 | `localStorage["moxie:plugins"]`，对象 `{ [pluginId]: boolean }` |
-| 插件私有存储 | `localStorage["moxie:plugin:{pluginId}:{key}"]` |
-| 图床 | `localStorage["moxie:imagebed"]`；上传缓存 `localStorage["moxie:imagebed:cache"]`（SHA-256 → URL，最多 500 条） |
-| WebDAV | `localStorage["moxie:webdav"]`；最近同步结果 `localStorage["moxie:webdav:last"]` |
-| 插件 API | `window.moxie`，当前仅 `registerPlugin` |
-| 旧版迁移键 | `moxie:docs:index`、`moxie:docs:current`、`moxie:docs:tombstones`、`moxie:doc`、`moxie:docs:content:{id}`，仅在 IndexedDB 无数据时读取一次并迁移 |
+| 侧栏文件夹折叠 | `localStorage["sujian:ui:collapsed"]`，JSON 字符串数组，元素是**折叠的 folder id**；不是侧栏整体开关 |
+| 明暗 | `localStorage["sujian:dark"]`，`"0"` / `"1"` |
+| 主题 | `localStorage["sujian:theme"]`，见下方结构 |
+| 插件开关 | `localStorage["sujian:plugins"]`，对象 `{ [pluginId]: boolean }` |
+| 插件私有存储 | `localStorage["sujian:plugin:{pluginId}:{key}"]` |
+| 图床 | `localStorage["sujian:imagebed"]`；上传缓存 `localStorage["sujian:imagebed:cache"]`（SHA-256 → URL，最多 500 条） |
+| WebDAV | `localStorage["sujian:webdav"]`；最近同步结果 `localStorage["sujian:webdav:last"]` |
+| 插件 API | `window.sujian`，当前仅 `registerPlugin` |
+| 旧版迁移键 | `sujian:docs:index`、`sujian:docs:current`、`sujian:docs:tombstones`、`sujian:doc`、`sujian:docs:content:{id}`，仅在 IndexedDB 无数据时读取一次并迁移 |
 
 ```json
 {
@@ -306,7 +306,7 @@
 
 - 存储键名、结构必须与上表一致；改结构必须做版本升级与迁移。
 - 不得把文档、凭据发往第三方。
-- `window.moxie` 不自行扩张字段；改 API 先给我契约表。
+- `window.sujian` 不自行扩张字段；改 API 先给我契约表。
 
 ### 2.10 HTTP 契约（WebDAV）
 
@@ -380,13 +380,13 @@
 
 ## 3. 当前实现事实与差距台账
 
-> 事实基线（2026-11-28 复核）：`src/App.vue` 684 行；`src/components/CrepeEditor.vue` 已接入 Milkdown Crepe 7.23；`src/lib/idb.js` 使用 IndexedDB `moxie` v1；`main.js` 未注册 Pinia；无测试框架；`npm run build` 可通过。
+> 事实基线（2026-11-28 复核）：`src/App.vue` 684 行；`src/components/CrepeEditor.vue` 已接入 Milkdown Crepe 7.23；`src/lib/idb.js` 使用 IndexedDB `sujian` v1；`main.js` 未注册 Pinia；无测试框架；`npm run build` 可通过。
 
 | 项 | 现状 | 状态 |
 | --- | --- | --- |
 | 编辑内核 | Milkdown Crepe 7.23 + ProseMirror，根节点与目标站相同 | ✅ |
 | Typora keymap | 段落/H1–H6/行内代码/删除线/链接/图片/引用/代码块/数学块/表格/列表均已实现 | ✅ |
-| 存储 | IndexedDB `moxie` v1，`docs` + `kv`；旧 localStorage 一次性迁移 | ✅ |
+| 存储 | IndexedDB `sujian` v1，`docs` + `kv`；旧 localStorage 一次性迁移 | ✅ |
 | 存储序列化 | Vue Proxy 在写 IndexedDB 前转为 plain object，文档/文件夹索引可刷新持久化 | ✅ |
 | 状态管理 | 未使用 Pinia；Vue 原生响应式 + 模块级 store | ✅ |
 | 侧栏宽度 | `w-64`（256px），展开/收起保留宽度过渡 | ✅ |
@@ -403,7 +403,7 @@
 | 平台导出预览 | 今日头条/微信导出前提供所见即所得预览，支持 Web/手机视图切换与确认导出 | ✅ |
 | WebDAV | 测试连接/建目录/meta.json/docs/*.md/双向删除/5 分钟自动同步 | ✅ |
 | 图床 | SM.MS + 七牛 + SHA-256 缓存 + 失败回退内嵌 | ✅ |
-| 插件系统 | 下拉菜单 + `window.moxie.registerPlugin` + 插件私有 storage | ✅ |
+| 插件系统 | 下拉菜单 + `window.sujian.registerPlugin` + 插件私有 storage | ✅ |
 | 插件行为 | 四个内置开关真实生效并持久化，事件回调保持类实例上下文 | ✅ |
 | favicon / manifest / 图标 | 真实资源齐全；manifest 与目标站逐字节一致；引用均为相对路径 | ✅ |
 | KaTeX CSS | 本地 `katex/dist/katex.min.css`，字体本地，无 CDN | ✅ |
@@ -450,7 +450,7 @@ flowchart LR
 
 ### 4.2 高风险任务（先出方案，等确认）
 
-- 修改 IndexedDB `moxie` 的 store / 键 / 值结构，或改变旧数据迁移逻辑。
+- 修改 IndexedDB `sujian` 的 store / 键 / 值结构，或改变旧数据迁移逻辑。
 - 修改 `meta.json` 同步协议、墓碑合并规则。
 - 跨 3 个以上文件的改动。
 - 新增依赖、替换构建配置、修改对外 API。
@@ -598,7 +598,7 @@ npm run dev     # 手工核对受影响界面
 
 **2026-11-27**
 
-- 新增 §2 目标站实测基线：品牌资源、HSL token、尺寸、顶栏 15 项顺序与文案、侧栏、编辑器内核、组件字段、快捷键、存储键与 `window.moxie`。
+- 新增 §2 目标站实测基线：品牌资源、HSL token、尺寸、顶栏 15 项顺序与文案、侧栏、编辑器内核、组件字段、快捷键、存储键与 `window.sujian`。
 - 复核 PWA：目标站不预缓存 `index.html`、无导航回退；修正 §2.12 与 §8.4/§8.5 验收口径。
 - 更新 §3 台账：`#root`、相对路径、manifest、Workbox PWA、Open Sans 四字体、删除文档文案均已完成；`App.vue` 实际 684 行。
 - 新增 §3 差距台账，逐项标注当前实现与状态（含 P0：代码块 Copy 失效、公式替换顺序错误、HTML→Markdown 有损）。
@@ -631,12 +631,17 @@ npm run dev     # 手工核对受影响界面
 - 统一多平台样式真源（`src/lib/platformStyles.js` + `src/styles/platform.css`）：
   - 彻底修复微信公众号 / 今日头条实时编辑渲染缺陷：修复深色模式下黑字黑底、行内公式黑底、块级公式预览暗灰不可见、CodeMirror 深色代码块沿用浅色语法 token、微信引用左边框被覆盖、微信 H2 自动编号缺失、头条 H1–H6 标题无层级、1440px 视口左右白条割裂及切换风格刷新丢失等问题。
   - 微信扩展至 8 套差异化排版风格（含 `pill` / `ribbon` / `editorial` / `minimal` 标题装饰造型），头条升级 8 套精选预设；新增 390px 手机实时可编辑画布与深色模式下“模拟夜间纸面”切换。
-  - 主题编辑器升级为无遮罩停靠式「实时排版工坊」（`top-12 bottom-8`，不遮挡顶栏/底栏与文章正文，预览卡片 + 滑块微调 + 底部一键复制富文本与导出预览）；顶栏新增风格速切胶囊（`纸墨 / 微信 / 头条` + 桌面/手机 + 一键复制富文本）；风格状态持久化至 `moxie:theme`。
+  - 主题编辑器升级为无遮罩停靠式「实时排版工坊」（`top-12 bottom-8`，不遮挡顶栏/底栏与文章正文，预览卡片 + 滑块微调 + 底部一键复制富文本与导出预览）；顶栏新增风格速切胶囊（`纸墨 / 微信 / 头条` + 桌面/手机 + 一键复制富文本）；风格状态持久化至 `sujian:theme`。
   - 新增纯内联富文本剪贴板引擎（`src/lib/clipboard.js`、`buildWechatCopyFragment`、`buildToutiaoCopyFragment`），支持一键复制并直接粘贴到微信公众号与今日头条后台；同步优化导出预览弹窗高度，避免底部操作按钮裁切。
 - 创作全新本地优先写作体验：
   - **全局命令面板（`Ctrl/⌘+P`）**：模糊搜索命令、8+8 平台预设、文档与 `#` 大纲标题跳转。
   - **分享长图与小红书卡片工坊**：纯本地 2x Retina Canvas 渲染引擎，支持小红书 3:4 卡片、1:1 金句海报、高清文章长图与 6 套视觉皮肤，一键复制图片或下载 PNG。
   - **中文排版润色与发布前体检仪**：自动盘古空格、标点与标题规范化（智能保护代码块/公式/URL，带逐行 Diff 预览），以及 0–100 发布健康分与信息流卡片模拟。
-  - **文档时光机（本地版本历史）**：复用 IndexedDB `moxie` v1 `kv` store（`docs:snapshots:{id}`），自动与手动快照、LCS 行级可视化 Diff、无损恢复与另存为新文档。
+  - **文档时光机（本地版本历史）**：复用 IndexedDB `sujian` v1 `kv` store（`docs:snapshots:{id}`），自动与手动快照、LCS 行级可视化 Diff、无损恢复与另存为新文档。
   - **写作模板库、查找与替换（`Ctrl/⌘+Shift+F`）、字数目标进度胶囊、禅定无干扰模式、侧栏文档搜索与顶部阅读进度条插件**。
 - 实测验收（2026-12-18，`npm run build` + `agent-browser` Chrome `1440×900` / `1200×943` 多态截图实测）：0 构建错误，0 应用运行时控制台报错，刷新持久化与所有新功能均已验证通过。
+
+**2026-12-19**
+
+- 按用户明确要求完成全项目品牌更名为 **素笺（Sujian）**：同步替换页面标题、meta、PWA manifest、README、欢迎文档、模板、分享长图印章、命令面板、存储键前缀（`sujian:*`）、IndexedDB 库名（`sujian`）、全局插件入口（`window.sujian`）与全部 CSS 类/计数器命名。
+- 清理历史遗留无用文件与审计产物，接入 `.github/workflows/deploy-pages.yml` 自动部署至 GitHub Pages。

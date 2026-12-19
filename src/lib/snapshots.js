@@ -1,6 +1,6 @@
 /**
  * 文档时光机：本地版本快照与行级可视化 Diff。
- * 复用现有 IndexedDB `moxie` v1 的 `kv` store（键前缀 `docs:snapshots:`），
+ * 复用现有 IndexedDB `sujian` v1 的 `kv` store（键前缀 `docs:snapshots:`），
  * 不修改数据库版本，单文档最多保留 30 条快照。
  */
 

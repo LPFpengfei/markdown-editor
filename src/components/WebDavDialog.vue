@@ -125,7 +125,7 @@ async function handleTest() {
         <UiInput
           id="dav-dir"
           :model-value="form.dir"
-          placeholder="/moxie"
+          placeholder="/sujian"
           @update:model-value="update({ dir: $event })"
         />
         <p class="text-xs text-muted-foreground">

@@ -1,4 +1,4 @@
-export const WELCOME_MARKDOWN = `# 欢迎来到墨写
+export const WELCOME_MARKDOWN = `# 欢迎来到素笺
 
 一款**所见即所得**的 Markdown 编辑器 —— 输入即渲染，没有预览分栏的割裂感。
 
@@ -12,9 +12,9 @@ export const WELCOME_MARKDOWN = `# 欢迎来到墨写
 - 按 \`Ctrl/Cmd + /\` 切换到源码模式，再按一次切回来
 - 按 \`Ctrl/Cmd + S\` 把文档保存为 .md 文件
 
-> 写作工具应该消失在文字背后。好的编辑器让你忘记它的存在——墨写以此为目标。
+> 写作工具应该消失在文字背后。好的编辑器让你忘记它的存在——素笺以此为目标。
 
-## 墨写的特点
+## 素笺的特点
 
 - **无缝所见即所得**：输入即渲染，本页即是
 - **纸墨单色界面**：去掉干扰，让注意力回到文字本身
@@ -22,14 +22,14 @@ export const WELCOME_MARKDOWN = `# 欢迎来到墨写
 - **数据完全属于你**：纯 Markdown 本地存储（IndexedDB），随时导出 .md / HTML / PDF
 - **多文档与文件夹**：侧栏管理所有稿件，分组清晰
 - **WebDAV 云同步**：文档库在多设备间自由流转
-- **开放插件架构**：\`window.moxie\` 开放 API，能力可自行扩展
+- **开放插件架构**：\`window.sujian\` 开放 API，能力可自行扩展
 
 ## 代码块
 
 \`\`\`typescript
 // 支持语法高亮，点击右上角可切换语言
 function greet(name: string): string {
-  return \`你好，\${name}！欢迎来到墨写。\`
+  return \`你好，\${name}！欢迎来到素笺。\`
 }
 \`\`\`
 

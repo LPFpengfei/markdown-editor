@@ -150,7 +150,7 @@ function handleItemAction(item) {
               </div>
             </div>
             <div class="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
-              <span>墨写专栏</span>
+              <span>素笺专栏</span>
               <span>{{ report.metrics.headings }} 个小节</span>
               <span>{{ report.metrics.paragraphs }} 个自然段</span>
             </div>

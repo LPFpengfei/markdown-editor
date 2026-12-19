@@ -184,7 +184,7 @@ async function handleTest() {
             <UiInput
               id="qiniu-prefix"
               :model-value="form.qiniu.prefix"
-              placeholder="moxie/"
+              placeholder="sujian/"
               autocomplete="off"
               @update:model-value="updateQiniu({ prefix: $event })"
             />

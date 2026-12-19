@@ -85,9 +85,9 @@ import {
 } from './lib/webdav.js'
 import { toast } from './lib/toast.js'
 
-const COLLAPSED_KEY = 'moxie:ui:collapsed'
-const DARK_KEY = 'moxie:dark'
-const GOAL_KEY = 'moxie:writing-goal'
+const COLLAPSED_KEY = 'sujian:ui:collapsed'
+const DARK_KEY = 'sujian:dark'
+const GOAL_KEY = 'sujian:writing-goal'
 
 const loading = ref(true)
 const storageError = ref('')
@@ -797,7 +797,7 @@ onMounted(async () => {
   }
 
   builtinPlugins.forEach((plugin) => registry.registerPlugin(plugin))
-  window.moxie = {
+  window.sujian = {
     registerPlugin: (plugin) => registry.registerPlugin(plugin)
   }
   registry.emitDocChanged(content.value)
@@ -832,7 +832,7 @@ onBeforeUnmount(() => {
     </p>
   </div>
   <div v-else-if="loading" class="flex h-dvh items-center justify-center bg-background">
-    <p class="font-serif text-2xl tracking-widest text-muted-foreground">墨写</p>
+    <p class="font-serif text-2xl tracking-widest text-muted-foreground">素笺</p>
   </div>
   <div v-else class="flex h-dvh bg-background text-foreground">
     <Sidebar
@@ -889,7 +889,7 @@ onBeforeUnmount(() => {
         </ToolbarButton>
         <div class="mx-1 h-4 w-px bg-border md:mx-2" />
         <h1 class="min-w-8 flex-1 truncate px-1 text-xs font-medium md:min-w-0 md:text-sm" :title="title">
-          <span class="md:hidden">墨写</span>
+          <span class="md:hidden">素笺</span>
           <span class="hidden md:inline">{{ title }}</span>
         </h1>
 

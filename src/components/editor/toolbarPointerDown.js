@@ -28,7 +28,7 @@ export const toolbarPointerDownPlugin = $prose(
       if (event.button !== 0) return
       cancelAnimationFrame(frame)
       pointerDown = true
-      milkdown?.classList.add('moxie-toolbar-pointer-down')
+      milkdown?.classList.add('sujian-toolbar-pointer-down')
       hide()
     }
 
@@ -38,7 +38,7 @@ export const toolbarPointerDownPlugin = $prose(
       frame = requestAnimationFrame(() => {
         if (document.getSelection()?.isCollapsed) hide()
         else refresh()
-        milkdown?.classList.remove('moxie-toolbar-pointer-down')
+        milkdown?.classList.remove('sujian-toolbar-pointer-down')
       })
     }
 
@@ -61,7 +61,7 @@ export const toolbarPointerDownPlugin = $prose(
             window.removeEventListener('pointerup', onPointerUp, true)
             window.removeEventListener('pointercancel', onPointerUp, true)
             document.removeEventListener('selectionchange', onSelectionChange)
-            milkdown?.classList.remove('moxie-toolbar-pointer-down')
+            milkdown?.classList.remove('sujian-toolbar-pointer-down')
           }
         }
       }

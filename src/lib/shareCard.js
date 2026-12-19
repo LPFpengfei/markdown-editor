@@ -309,7 +309,7 @@ function paintBackdrop(ctx, width, height, skin) {
   }
 }
 
-function drawSealStamp(ctx, x, y, color, text = '墨写') {
+function drawSealStamp(ctx, x, y, color, text = '素笺') {
   ctx.save()
   drawRoundedRect(ctx, x, y, 42, 42, 7)
   ctx.strokeStyle = color
@@ -330,7 +330,7 @@ export function renderShareCardToCanvas(canvas, options) {
     title = '',
     format = 'xhs',
     skinId = 'xuanzhi',
-    author = '墨写创作者',
+    author = '素笺创作者',
     customQuote = '',
     showDate = true,
     showStats = true
@@ -383,7 +383,7 @@ export function renderShareCardToCanvas(canvas, options) {
     // 顶部角标
     ctx.fillStyle = skin.accent
     ctx.font = `600 13px ${FONT_SANS}`
-    ctx.fillText('EXCERPT · 墨写摘录', cardX + 52, cardY + 58)
+    ctx.fillText('EXCERPT · 素笺摘录', cardX + 52, cardY + 58)
 
     if (showDate) {
       ctx.fillStyle = skin.muted
@@ -432,9 +432,9 @@ export function renderShareCardToCanvas(canvas, options) {
 
     ctx.fillStyle = skin.muted
     ctx.font = `400 14px ${FONT_SANS}`
-    ctx.fillText(author || '墨写创作者', cardX + 52, footerY + 66)
+    ctx.fillText(author || '素笺创作者', cardX + 52, footerY + 66)
 
-    drawSealStamp(ctx, cardX + cardW - 94, footerY + 28, skin.accent, '墨写')
+    drawSealStamp(ctx, cardX + cardW - 94, footerY + 28, skin.accent, '素笺')
     return { width: W, height: H }
   }
 
@@ -581,13 +581,13 @@ export function renderShareCardToCanvas(canvas, options) {
 
     ctx.fillStyle = skin.heading
     ctx.font = `600 16px ${FONT_SANS}`
-    ctx.fillText(author || '墨写创作者', innerX, footerY + 34)
+    ctx.fillText(author || '素笺创作者', innerX, footerY + 34)
 
     ctx.fillStyle = skin.muted
     ctx.font = `400 13px ${FONT_SANS}`
-    ctx.fillText('由墨写 · Markdown 创作工坊排版生成', innerX, footerY + 58)
+    ctx.fillText('由素笺 · Markdown 创作工坊排版生成', innerX, footerY + 58)
 
-    drawSealStamp(ctx, innerX + innerW - 42, footerY + 20, skin.accent, '墨写')
+    drawSealStamp(ctx, innerX + innerW - 42, footerY + 20, skin.accent, '素笺')
     return { width: W, height: H }
   }
 
@@ -775,13 +775,13 @@ export function renderShareCardToCanvas(canvas, options) {
 
   ctx.fillStyle = skin.heading
   ctx.font = `600 16px ${FONT_SANS}`
-  ctx.fillText(author || '墨写创作者', innerX, footerY + 34)
+  ctx.fillText(author || '素笺创作者', innerX, footerY + 34)
 
   ctx.fillStyle = skin.muted
   ctx.font = `400 13px ${FONT_SANS}`
-  ctx.fillText('由墨写 · Markdown 创作工坊生成高清长图', innerX, footerY + 58)
+  ctx.fillText('由素笺 · Markdown 创作工坊生成高清长图', innerX, footerY + 58)
 
-  drawSealStamp(ctx, innerX + innerW - 42, footerY + 20, skin.accent, '墨写')
+  drawSealStamp(ctx, innerX + innerW - 42, footerY + 20, skin.accent, '素笺')
 
   return { width: W, height: H }
 }

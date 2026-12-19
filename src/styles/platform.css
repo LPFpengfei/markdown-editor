@@ -419,7 +419,7 @@ html.dark .editor-stage--platform.editor-stage--mobile .platform-paper-shell {
  * 微信公众号实时样式（与导出 1:1 同步）
  * =========================== */
 .editor-stage--wechat .crepe-host .milkdown .ProseMirror {
-  counter-reset: moxie-wechat-h2;
+  counter-reset: sujian-wechat-h2;
   font-family: var(--mx-platform-body-font);
   font-size: var(--mx-platform-body-size, 15px);
   line-height: var(--mx-platform-line-height, 1.85);
@@ -445,7 +445,7 @@ html.dark .editor-stage--platform.editor-stage--mobile .platform-paper-shell {
 }
 
 .editor-stage--wechat .crepe-host .milkdown .ProseMirror h2 {
-  counter-increment: moxie-wechat-h2;
+  counter-increment: sujian-wechat-h2;
   margin: 30px 0 16px;
   padding: 0 0 9px;
   border-bottom: 1px solid var(--mx-platform-border);
@@ -463,7 +463,7 @@ html.dark .editor-stage--platform.editor-stage--mobile .platform-paper-shell {
   .milkdown
   .ProseMirror
   h2::before {
-  content: counter(moxie-wechat-h2, decimal-leading-zero);
+  content: counter(sujian-wechat-h2, decimal-leading-zero);
   display: inline-block;
   margin-right: 9px;
   padding: 2px 9px;
@@ -736,7 +736,7 @@ html.dark .editor-stage--platform.editor-stage--mobile .platform-paper-shell {
   .milkdown
   .milkdown-code-block
   .cm-content {
-  counter-reset: moxie-wechat-line;
+  counter-reset: sujian-wechat-line;
 }
 
 .editor-stage--wechat.editor-stage--wechat-code-lines
@@ -753,8 +753,8 @@ html.dark .editor-stage--platform.editor-stage--mobile .platform-paper-shell {
   .milkdown
   .milkdown-code-block
   .cm-line::before {
-  counter-increment: moxie-wechat-line;
-  content: counter(moxie-wechat-line);
+  counter-increment: sujian-wechat-line;
+  content: counter(sujian-wechat-line);
   position: absolute;
   left: 0;
   width: 2.2em;

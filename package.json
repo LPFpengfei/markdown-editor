@@ -1,7 +1,7 @@
 {
   "name": "markdown-editor",
   "version": "1.0.0",
-  "description": "墨写 · Markdown 编辑器 - 所见即所得的 Markdown 编辑器",
+  "description": "素笺 · Markdown 创作工坊 - 本地优先、所见即所得的中文 Markdown 编辑器",
   "type": "module",
   "scripts": {
     "dev": "vite",

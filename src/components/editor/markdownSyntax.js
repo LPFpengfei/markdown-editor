@@ -55,7 +55,7 @@ function markersFor(range) {
 function widget(pos, text, widgetKey, side, extraClass = '') {
   return Decoration.widget(pos, () => {
     const span = document.createElement('span')
-    span.className = `moxie-markdown-syntax ${extraClass}`.trim()
+    span.className = `sujian-markdown-syntax ${extraClass}`.trim()
     span.contentEditable = 'false'
     span.textContent = text
     return span
@@ -83,14 +83,14 @@ function buildDecorations(state) {
     if (!overlaps(selection, from, to)) return
     if (node.type.name === 'heading') {
       const level = Number(node.attrs.level) || 1
-      decorations.push(widget(from, `${'#'.repeat(level)} `, `heading:${pos}`, -1, 'moxie-markdown-block-syntax'))
+      decorations.push(widget(from, `${'#'.repeat(level)} `, `heading:${pos}`, -1, 'sujian-markdown-block-syntax'))
     }
     if (node.type.name === 'blockquote') {
       let childPos = from
       node.forEach((child) => {
         if (child.isTextblock) {
           decorations.push(
-            widget(childPos + 1, '> ', `blockquote:${childPos}`, -1, 'moxie-markdown-block-syntax')
+            widget(childPos + 1, '> ', `blockquote:${childPos}`, -1, 'sujian-markdown-block-syntax')
           )
         }
         childPos += child.nodeSize

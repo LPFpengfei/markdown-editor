@@ -27,7 +27,7 @@ const emit = defineEmits([
   'copy-rich'
 ])
 
-const mobilePreviewOverrideCss = `<style id="moxie-mobile-preview-override">
+const mobilePreviewOverrideCss = `<style id="sujian-mobile-preview-override">
   body {
     background: #ffffff !important;
     padding: 0 !important;
@@ -53,7 +53,7 @@ const mobilePreviewOverrideCss = `<style id="moxie-mobile-preview-override">
 const previewHtml = computed(() => {
   if (!props.html) return ''
   if (props.device !== 'mobile') return props.html
-  if (props.html.includes('id="moxie-mobile-preview-override"')) return props.html
+  if (props.html.includes('id="sujian-mobile-preview-override"')) return props.html
   if (props.html.includes('</head>')) {
     return props.html.replace('</head>', `${mobilePreviewOverrideCss}</head>`)
   }

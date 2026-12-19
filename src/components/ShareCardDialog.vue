@@ -27,7 +27,7 @@ const emit = defineEmits(['update:open'])
 const canvasRef = ref(null)
 const format = ref('xhs')
 const skinId = ref('xuanzhi')
-const author = ref('墨写创作者')
+const author = ref('素笺创作者')
 const customQuote = ref('')
 const showDate = ref(true)
 const showStats = ref(true)
@@ -68,7 +68,7 @@ async function handleDownload() {
   try {
     const blob = await canvasToPngBlob(canvasRef.value)
     const suffix = format.value === 'xhs' ? '小红书卡片' : format.value === 'quote' ? '金句海报' : '高清长图'
-    downloadBlob(`${props.title || '墨写文章'}-${suffix}.png`, blob, 'image/png')
+    downloadBlob(`${props.title || '素笺文章'}-${suffix}.png`, blob, 'image/png')
     toast.success(`已下载 2x 高清${suffix}`)
   } catch (error) {
     toast.error('图片导出失败', {

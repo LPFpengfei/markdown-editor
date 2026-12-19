@@ -699,7 +699,7 @@ async function transformWechatCodeBlocks(root, doc, styles, codeThemeStyles, fea
     }
 
     const panel = doc.createElement('section')
-    panel.dataset.moxieWechatCode = '1'
+    panel.dataset.sujianWechatCode = '1'
     setInlineStyle(panel, codeThemeStyles.codePanel)
 
     const titleBar = doc.createElement('section')
@@ -723,7 +723,7 @@ async function transformWechatCodeBlocks(root, doc, styles, codeThemeStyles, fea
     titleBar.append(dots, lang)
 
     const body = doc.createElement('code')
-    body.dataset.moxieWechatCodeBody = '1'
+    body.dataset.sujianWechatCodeBody = '1'
     setInlineStyle(body, codeThemeStyles.codeContent)
     body.innerHTML = highlighted || escapeHtml(normalizeCodeText(code.textContent || ''))
 
@@ -853,7 +853,7 @@ async function buildWechatSection(html, options = {}) {
   )
 
   const parser = new DOMParser()
-  const documentNode = parser.parseFromString(`<section data-moxie-root="1">${html}</section>`, 'text/html')
+  const documentNode = parser.parseFromString(`<section data-sujian-root="1">${html}</section>`, 'text/html')
   const root = documentNode.body.firstElementChild
   if (!root) return ''
 
@@ -916,7 +916,7 @@ async function buildWechatSection(html, options = {}) {
   root.querySelectorAll('del').forEach((node) => setInlineStyle(node, styles.deletion))
 
   root.querySelectorAll('code').forEach((node) => {
-    if (node.dataset.moxieWechatCodeBody === '1') return
+    if (node.dataset.sujianWechatCodeBody === '1') return
     setInlineStyle(node, styles.inlineCode)
   })
 
@@ -942,7 +942,7 @@ export async function buildToutiaoCopyFragment(markdown, options = {}) {
   const body = await renderExportBody(markdown)
 
   const parser = new DOMParser()
-  const doc = parser.parseFromString(`<section data-moxie-toutiao="1">${body}</section>`, 'text/html')
+  const doc = parser.parseFromString(`<section data-sujian-toutiao="1">${body}</section>`, 'text/html')
   const root = doc.body.firstElementChild
   if (!root) return ''
 

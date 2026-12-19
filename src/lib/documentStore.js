@@ -10,11 +10,11 @@ import {
 import { makeId, titleFromMarkdown } from './markdown'
 
 const LEGACY = {
-  index: 'moxie:docs:index',
-  current: 'moxie:docs:current',
-  tombstones: 'moxie:docs:tombstones',
-  single: 'moxie:doc',
-  contentPrefix: 'moxie:docs:content:'
+  index: 'sujian:docs:index',
+  current: 'sujian:docs:current',
+  tombstones: 'sujian:docs:tombstones',
+  single: 'sujian:doc',
+  contentPrefix: 'sujian:docs:content:'
 }
 
 let docs = []
@@ -159,7 +159,7 @@ export async function loadLibrary(welcomeMarkdown) {
     await kvPut(STORAGE_KEYS.docsFolders, plainSnapshot(folders))
     await kvPut(STORAGE_KEYS.docsFolderTombstones, folderTombstones)
     for (const [id, content] of contents) await writeDoc(id, content)
-    await kvDelete('moxie:doc')
+    await kvDelete('sujian:doc')
   })
 
   initialized = true
