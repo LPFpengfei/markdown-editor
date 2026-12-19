@@ -1,21 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { FilePlusCorner, Folder, FolderPlus } from 'lucide-vue-next'
+import { FilePlusCorner, Folder, FolderPlus, LayoutTemplate, Search, X } from 'lucide-vue-next'
 import SidebarDocItem from './SidebarDocItem.vue'
 import SidebarFolderItem from './SidebarFolderItem.vue'
 
 /**
- * 侧栏：文档列表（含文件夹分组）与大纲。
- *
- * 与 App.vue 的契约：
- * props: open, docs, folders, currentId, collapsedFolders, outline,
- *        renamingDocId, renamingFolderId, creatingFolder
- * emits: toggle-folder(id), start-create-folder, create-folder(name), cancel-create-folder,
- *        new-doc(folderId?), select(id),
- *        start-rename-doc(id), rename-doc(id, title), cancel-rename-doc(),
- *        move-doc(id, folderId|null), delete-doc(id),
- *        start-rename-folder(id), rename-folder(id, name), cancel-rename-folder(),
- *        delete-folder(folder), jump-heading({ text, line })
+ * 侧栏：文档列表（含文件夹分组、快速搜索与模板入口）与大纲。
  */
 const props = defineProps({
   open: { type: Boolean, default: true },
@@ -35,6 +25,7 @@ const emit = defineEmits([
   'create-folder',
   'cancel-create-folder',
   'new-doc',
+  'open-templates',
   'select',
   'start-rename-doc',
   'rename-doc',
@@ -49,13 +40,20 @@ const emit = defineEmits([
 ])
 
 const activeTab = ref('docs')
+const searchQuery = ref('')
+
+const filteredDocs = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return props.docs
+  return props.docs.filter((doc) => (doc.title || '').toLowerCase().includes(q))
+})
 
 function docsInFolder(folderId) {
-  return props.docs.filter((doc) => doc.folderId === folderId)
+  return filteredDocs.value.filter((doc) => doc.folderId === folderId)
 }
 
 function ungroupedDocs() {
-  return props.docs.filter(
+  return filteredDocs.value.filter(
     (doc) => !doc.folderId || !props.folders.some((folder) => folder.id === doc.folderId)
   )
 }
@@ -122,6 +120,15 @@ function onOutlineClick(item) {
       <span v-if="activeTab === 'docs'" class="ml-auto flex items-center gap-0.5">
         <button
           type="button"
+          title="从模板新建"
+          aria-label="从模板新建"
+          class="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          @click="emit('open-templates')"
+        >
+          <LayoutTemplate :size="15" />
+        </button>
+        <button
+          type="button"
           title="新建文件夹"
           aria-label="新建文件夹"
           class="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -142,6 +149,29 @@ function onOutlineClick(item) {
     </div>
 
     <nav v-if="activeTab === 'docs'" class="flex-1 overflow-y-auto px-2 py-2" aria-label="文档列表">
+      <div
+        v-if="docs.length > 1"
+        class="mb-2 flex h-8 items-center gap-1.5 rounded-md border border-border/70 bg-muted/35 px-2 text-muted-foreground focus-within:border-foreground/50 focus-within:bg-background"
+      >
+        <Search :size="13" class="shrink-0" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          aria-label="搜索文档"
+          placeholder="搜索文档…"
+          class="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/65"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          aria-label="清除搜索"
+          class="hover:text-foreground"
+          @click="searchQuery = ''"
+        >
+          <X :size="12" />
+        </button>
+      </div>
+
       <div
         v-if="creatingFolder"
         class="mb-1 flex h-8 items-center gap-1.5 rounded-md bg-muted/50 px-2 text-muted-foreground"

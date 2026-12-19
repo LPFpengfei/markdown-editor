@@ -138,7 +138,7 @@ export const DEFAULT_TOUTIAO_PARAGRAPH_STYLE = {
 export const DEFAULT_TOUTIAO_CODE_STYLE = {
   followTheme: true,
   macStyle: true,
-  fontSize: 12,
+  fontSize: 13,
   highlightTheme: 'github'
 }
 
@@ -159,7 +159,7 @@ export const DEFAULT_WECHAT_TYPO = {
   bodyFontSize: 15,
   lineHeight: 1.85,
   paragraphSpacing: 16,
-  sidePadding: 0,
+  sidePadding: 4,
   letterSpacing: 0.4,
   paragraphIndent: false,
   tableFontSize: 13.5,
@@ -169,6 +169,9 @@ export const DEFAULT_WECHAT_TYPO = {
 
 export function createDefaultExportStyle() {
   return {
+    activeStyleType: 'normal',
+    stageViewport: 'desktop',
+    platformDarkPaper: false,
     toutiaoStyleId: 'toutiao_default',
     toutiaoParagraph: { ...DEFAULT_TOUTIAO_PARAGRAPH_STYLE },
     toutiaoCode: { ...DEFAULT_TOUTIAO_CODE_STYLE },
@@ -204,6 +207,16 @@ export function normalizeExportStyle(raw) {
       ...(source.wechatTypography || {})
     }
   }
+
+  if (!['normal', 'toutiao', 'wechat'].includes(merged.activeStyleType)) {
+    merged.activeStyleType = 'normal'
+  }
+
+  if (!['desktop', 'mobile'].includes(merged.stageViewport)) {
+    merged.stageViewport = 'desktop'
+  }
+
+  merged.platformDarkPaper = Boolean(merged.platformDarkPaper)
 
   if (!['web', 'mobile'].includes(merged.previewDevice)) {
     merged.previewDevice = 'web'

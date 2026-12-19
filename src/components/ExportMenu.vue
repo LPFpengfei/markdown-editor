@@ -1,11 +1,20 @@
 <script setup>
-import { FileDown } from 'lucide-vue-next'
+import { Copy, FileCode2, FileDown, Image as ImageIcon } from 'lucide-vue-next'
 import UiDropdownMenu from './ui/UiDropdownMenu.vue'
 import UiDropdownMenuTrigger from './ui/UiDropdownMenuTrigger.vue'
 import UiDropdownMenuContent from './ui/UiDropdownMenuContent.vue'
 import UiDropdownMenuItem from './ui/UiDropdownMenuItem.vue'
+import UiDropdownMenuLabel from './ui/UiDropdownMenuLabel.vue'
+import UiDropdownMenuSeparator from './ui/UiDropdownMenuSeparator.vue'
 
-const emit = defineEmits(['export-html', 'export-toutiao', 'export-wechat'])
+const emit = defineEmits([
+  'export-html',
+  'export-toutiao',
+  'export-wechat',
+  'copy-wechat',
+  'copy-toutiao',
+  'open-share-card'
+])
 </script>
 
 <template>
@@ -21,15 +30,37 @@ const emit = defineEmits(['export-html', 'export-toutiao', 'export-wechat'])
       </button>
     </UiDropdownMenuTrigger>
 
-    <UiDropdownMenuContent align="end" class="w-52">
+    <UiDropdownMenuContent align="end" class="w-60">
+      <UiDropdownMenuLabel>一键复制富文本（直接粘贴发布）</UiDropdownMenuLabel>
+      <UiDropdownMenuItem @select="emit('copy-wechat')">
+        <Copy :size="14" class="text-muted-foreground" />
+        <span>复制微信公众号富文本</span>
+      </UiDropdownMenuItem>
+      <UiDropdownMenuItem @select="emit('copy-toutiao')">
+        <Copy :size="14" class="text-muted-foreground" />
+        <span>复制今日头条富文本</span>
+      </UiDropdownMenuItem>
+
+      <UiDropdownMenuSeparator />
+      <UiDropdownMenuLabel>导出 HTML 文件</UiDropdownMenuLabel>
       <UiDropdownMenuItem @select="emit('export-html')">
-        导出 HTML（原始）
+        <FileCode2 :size="14" class="text-muted-foreground" />
+        <span>导出 HTML（原始）</span>
       </UiDropdownMenuItem>
       <UiDropdownMenuItem @select="emit('export-toutiao')">
-        导出今日头条 HTML
+        <FileDown :size="14" class="text-muted-foreground" />
+        <span>导出今日头条 HTML</span>
       </UiDropdownMenuItem>
       <UiDropdownMenuItem @select="emit('export-wechat')">
-        导出微信公众号 HTML
+        <FileDown :size="14" class="text-muted-foreground" />
+        <span>导出微信公众号 HTML</span>
+      </UiDropdownMenuItem>
+
+      <UiDropdownMenuSeparator />
+      <UiDropdownMenuLabel>视觉长图与卡片</UiDropdownMenuLabel>
+      <UiDropdownMenuItem @select="emit('open-share-card')">
+        <ImageIcon :size="14" class="text-muted-foreground" />
+        <span>生成分享长图 / 小红书卡片</span>
       </UiDropdownMenuItem>
     </UiDropdownMenuContent>
   </UiDropdownMenu>

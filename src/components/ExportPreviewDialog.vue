@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Monitor, RefreshCw, Smartphone } from 'lucide-vue-next'
+import { Check, Copy, Download, Monitor, RefreshCw, Smartphone } from 'lucide-vue-next'
 import BaseDialog from './BaseDialog.vue'
 import UiButton from './ui/UiButton.vue'
 
@@ -10,6 +10,8 @@ const props = defineProps({
   html: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  copied: { type: Boolean, default: false },
+  copying: { type: Boolean, default: false },
   device: {
     type: String,
     default: 'web',
@@ -17,7 +19,13 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:open', 'update:device', 'refresh', 'confirm-export'])
+const emit = defineEmits([
+  'update:open',
+  'update:device',
+  'refresh',
+  'confirm-export',
+  'copy-rich'
+])
 
 const mobilePreviewOverrideCss = `<style id="moxie-mobile-preview-override">
   body {
@@ -30,14 +38,15 @@ const mobilePreviewOverrideCss = `<style id="moxie-mobile-preview-override">
     margin: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 14px 16px 24px !important;
+    padding: 14px 16px 28px !important;
     box-sizing: border-box !important;
     min-height: 100vh;
   }
   #wenyan {
     background: transparent !important;
     border-radius: 0 !important;
-    padding: 14px 0 20px !important;
+    box-shadow: none !important;
+    padding: 8px 0 24px !important;
   }
 </style>`
 
@@ -49,13 +58,6 @@ const previewHtml = computed(() => {
     return props.html.replace('</head>', `${mobilePreviewOverrideCss}</head>`)
   }
   return `${mobilePreviewOverrideCss}${props.html}`
-})
-
-const frameClass = computed(() => {
-  if (props.device === 'mobile') {
-    return 'mx-auto h-[680px] w-[320px] max-w-full rounded-[28px] border border-border bg-background shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]'
-  }
-  return 'h-[680px] w-full rounded-lg border border-border bg-background shadow-sm'
 })
 
 function setOpen(value) {
@@ -70,14 +72,14 @@ function setDevice(device) {
 <template>
   <BaseDialog
     :open="open"
-    width-class="max-w-[1200px]"
-    max-width="1200px"
-    :title="`${platformLabel} 导出预览`"
-    description="所见即所得预览，确认无误后再导出 HTML。"
+    width-class="max-w-[1120px]"
+    max-width="1120px"
+    :title="`${platformLabel} 发布预览`"
+    description="与真实发布效果 1:1 对齐，支持一键复制富文本直接粘贴到后台，或下载自包含 HTML 文件。"
     @update:open="setOpen"
   >
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 rounded-md border border-border p-1">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
         <UiButton
           size="sm"
           :variant="device === 'web' ? 'secondary' : 'ghost'"
@@ -85,7 +87,7 @@ function setDevice(device) {
           @click="setDevice('web')"
         >
           <Monitor class="h-4 w-4" />
-          Web
+          桌面 Web
         </UiButton>
         <UiButton
           size="sm"
@@ -94,7 +96,7 @@ function setDevice(device) {
           @click="setDevice('mobile')"
         >
           <Smartphone class="h-4 w-4" />
-          手机
+          手机（375px）
         </UiButton>
       </div>
 
@@ -105,47 +107,80 @@ function setDevice(device) {
         aria-label="刷新预览"
         @click="emit('refresh')"
       >
-        <RefreshCw class="h-4 w-4" />
+        <RefreshCw class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
         刷新预览
       </UiButton>
     </div>
 
-    <div class="rounded-xl border border-border bg-muted/20 p-4">
+    <div class="flex items-center justify-center rounded-xl border border-border bg-muted/30 p-3 sm:p-4">
       <div
         v-if="loading"
-        class="flex h-[680px] items-center justify-center text-sm text-muted-foreground"
+        class="flex h-[min(58vh,560px)] w-full items-center justify-center text-sm text-muted-foreground"
       >
-        正在生成预览...
+        正在渲染所见即所得预览...
       </div>
 
       <div
         v-else-if="error"
-        class="flex h-[680px] items-center justify-center px-8 text-center text-sm text-destructive"
+        class="flex h-[min(58vh,560px)] w-full items-center justify-center px-8 text-center text-sm text-destructive"
       >
         {{ error }}
       </div>
 
+      <div
+        v-else-if="device === 'mobile'"
+        class="mx-auto flex h-[min(58vh,580px)] w-[375px] max-w-full flex-col overflow-hidden rounded-[34px] border-[8px] border-foreground/85 bg-white shadow-2xl"
+      >
+        <div class="flex shrink-0 items-center justify-between border-b border-black/5 bg-white px-5 py-2 text-[11px] font-medium text-neutral-600">
+          <span>09:41</span>
+          <span class="truncate font-semibold text-neutral-900">{{ platformLabel }}</span>
+          <span>5G · 100%</span>
+        </div>
+        <iframe
+          class="min-h-0 w-full flex-1 bg-white"
+          :srcdoc="previewHtml"
+          title="手机端导出预览"
+          sandbox="allow-same-origin"
+        />
+      </div>
+
       <iframe
         v-else
-        :class="frameClass"
+        class="h-[min(58vh,560px)] w-full rounded-lg border border-border bg-white shadow-sm"
         :srcdoc="previewHtml"
-        title="导出预览"
+        title="桌面端导出预览"
         sandbox="allow-same-origin"
       />
     </div>
 
     <template #footer>
-      <div class="ml-auto flex items-center gap-2">
-        <UiButton variant="ghost" aria-label="关闭预览" @click="setOpen(false)">
-          关闭
-        </UiButton>
-        <UiButton
-          :disabled="loading || !!error || !html"
-          aria-label="导出当前预览 HTML"
-          @click="emit('confirm-export')"
-        >
-          导出 HTML
-        </UiButton>
+      <div class="flex w-full flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-muted-foreground">
+          提示：复制富文本后，在{{ platformLabel }}编辑器中直接按 Ctrl/⌘+V 粘贴即可保留排版。
+        </span>
+        <div class="ml-auto flex items-center gap-2">
+          <UiButton variant="ghost" aria-label="关闭预览" @click="setOpen(false)">
+            关闭
+          </UiButton>
+          <UiButton
+            variant="outline"
+            :disabled="loading || !!error || !html"
+            aria-label="导出当前预览 HTML"
+            @click="emit('confirm-export')"
+          >
+            <Download class="h-4 w-4" />
+            下载 HTML
+          </UiButton>
+          <UiButton
+            :disabled="loading || copying || !!error || !html"
+            aria-label="一键复制富文本"
+            @click="emit('copy-rich')"
+          >
+            <Check v-if="copied" class="h-4 w-4" />
+            <Copy v-else class="h-4 w-4" />
+            {{ copied ? '已复制富文本' : `一键复制到${platformLabel}` }}
+          </UiButton>
+        </div>
       </div>
     </template>
   </BaseDialog>

@@ -159,9 +159,59 @@ const insertTimestampPlugin = {
   },
 }
 
+const readingProgressPlugin = {
+  id: 'reading-progress',
+  name: '顶部阅读进度条',
+  description: '在编辑区顶部显示 2px 极细实时滚动进度线',
+  onLoad() {
+    const bar = document.createElement('div')
+    bar.dataset.moxiePlugin = 'reading-progress'
+    bar.style.cssText =
+      'position:fixed;top:0;left:0;height:2px;width:0%;z-index:45;pointer-events:none;background:hsl(var(--primary));opacity:0.75;transition:width 80ms linear;'
+    document.body.appendChild(bar)
+
+    let scroller = null
+    const update = () => {
+      const target = document.querySelector('[data-scroll-root]')
+      if (!target) {
+        bar.style.width = '0%'
+        return
+      }
+      const max = target.scrollHeight - target.clientHeight
+      const ratio = max > 0 ? Math.min(1, Math.max(0, target.scrollTop / max)) : 0
+      bar.style.width = `${(ratio * 100).toFixed(1)}%`
+    }
+
+    const bind = () => {
+      const next = document.querySelector('[data-scroll-root]')
+      if (next === scroller) return
+      scroller?.removeEventListener('scroll', update)
+      scroller = next
+      scroller?.addEventListener('scroll', update, { passive: true })
+      update()
+    }
+
+    const observer = new MutationObserver(bind)
+    const root = document.querySelector('#root')
+    if (root) observer.observe(root, { childList: true, subtree: true })
+    bind()
+
+    this._cleanup = () => {
+      observer.disconnect()
+      scroller?.removeEventListener('scroll', update)
+      bar.remove()
+    }
+  },
+  onUnload() {
+    this._cleanup?.()
+  },
+  _cleanup: undefined
+}
+
 export const builtinPlugins = [
   focusModePlugin,
   typewriterModePlugin,
   selectionToolbarPlugin,
   insertTimestampPlugin,
+  readingProgressPlugin
 ]

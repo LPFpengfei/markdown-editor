@@ -1,14 +1,13 @@
 node_modules/
 dist/
 .DS_Store
+.env
+.env.*
+!.env.example
+*.local
 .playwright-mcp/
 .target/
-
-# 本地审计与截图产物，仅用于 1:1 比对，不进入版本库
-audit-*.json
-audit-*.txt
-audit-*.yml
-audit-*.png
+audit-*
 target-*.png
 local-*.png
 .tw-*.mjs
