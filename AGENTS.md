@@ -645,3 +645,10 @@ npm run dev     # 手工核对受影响界面
 
 - 按用户明确要求完成全项目品牌更名为 **素笺（Sujian）**：同步替换页面标题、meta、PWA manifest、README、欢迎文档、模板、分享长图印章、命令面板、存储键前缀（`sujian:*`）、IndexedDB 库名（`sujian`）、全局插件入口（`window.sujian`）与全部 CSS 类/计数器命名。
 - 清理历史遗留无用文件与审计产物，接入 `.github/workflows/deploy-pages.yml` 自动部署至 GitHub Pages。
+
+**2026-12-24**
+
+- 按用户明确要求新增 **GitHub 私有仓库纯前端双向同步**（`src/lib/githubSync.js` + `src/components/WebDavDialog.vue` 双 Tab 升级 + `src/App.vue` 手动/5 分钟定时同步 + `src/components/CommandPalette.vue` 快捷入口）：
+  - 存储键 `sujian:github`、`sujian:github:last`、`sujian:sync:tab`，复用既有 `meta.json` v2 与 `docs/<id>.md` 结构及墓碑合并规则，完整保留既有 WebDAV 同步能力。
+  - 界面固定展示隐私与免责声明（明确说明本站不保留任何数据、须自行创建 GitHub 私有仓库、若使用公开仓库导致数据泄露本站概不负责），并内置 3 步私有仓库与 Fine-grained Token 配置指引。
+  - 测试连接与同步前主动检测 `repo.private` 与写入权限，检测到公开仓库时展示高风险警告并默认拦截同步（除非用户显式勾选风险自担确认项）。

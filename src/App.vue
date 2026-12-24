@@ -83,6 +83,11 @@ import {
   summarizeSync,
   syncNow
 } from './lib/webdav.js'
+import {
+  loadGitHubSettings,
+  saveGitHubLastSync,
+  syncGitHubNow
+} from './lib/githubSync.js'
 import { toast } from './lib/toast.js'
 
 const COLLAPSED_KEY = 'sujian:ui:collapsed'
@@ -413,6 +418,51 @@ async function performSync() {
     const message = error instanceof Error ? error.message : String(error)
     saveLastSync({ at: Date.now(), ok: false, summary: message })
     toast.error('同步失败', { description: message, duration: 8000 })
+  } finally {
+    syncing.value = false
+    syncInFlight = false
+  }
+}
+
+async function performGitHubSync() {
+  if (syncInFlight) return
+  const settings = loadGitHubSettings()
+  if (!settings.repo.trim() || !settings.token.trim()) {
+    toast.error('请先在云同步设置中填写 GitHub 仓库与 Token')
+    webDavOpen.value = true
+    return
+  }
+  syncing.value = true
+  flushPendingSave()
+  syncInFlight = true
+  try {
+    const result = await syncGitHubNow(settings)
+    const summary = summarizeSync(result)
+    saveGitHubLastSync({
+      at: Date.now(),
+      ok: result.errors.length === 0,
+      summary,
+      isPrivate: result.isPrivate
+    })
+    if (result.errors.length) {
+      const suffix = result.errors.length > 1 ? ` 等 ${result.errors.length} 项` : ''
+      toast.warning('GitHub 同步完成，部分项目失败', {
+        description: `${result.errors[0]}${suffix}`,
+        duration: 8000
+      })
+    } else {
+      toast.success('GitHub 同步完成', { description: summary })
+    }
+    await reloadLibrary()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    saveGitHubLastSync({
+      at: Date.now(),
+      ok: false,
+      summary: message,
+      ...(typeof error?.isPrivate === 'boolean' ? { isPrivate: error.isPrivate } : {})
+    })
+    toast.error('GitHub 同步失败', { description: message, duration: 8000 })
   } finally {
     syncing.value = false
     syncInFlight = false
@@ -802,10 +852,18 @@ onMounted(async () => {
   }
   registry.emitDocChanged(content.value)
 
-  autoSyncTimer = setInterval(() => {
-    const settings = loadWebDavSettings()
-    if (settings.autoSync && settings.url.trim() && settings.username.trim() && !syncInFlight) {
-      performSync()
+  autoSyncTimer = setInterval(async () => {
+    if (!syncInFlight) {
+      const settings = loadWebDavSettings()
+      if (settings.autoSync && settings.url.trim() && settings.username.trim()) {
+        await performSync()
+      }
+    }
+    if (!syncInFlight) {
+      const ghSettings = loadGitHubSettings()
+      if (ghSettings.autoSync && ghSettings.repo.trim() && ghSettings.token.trim()) {
+        await performGitHubSync()
+      }
     }
   }, WEBDAV_AUTO_SYNC_INTERVAL)
 })
@@ -946,7 +1004,7 @@ onBeforeUnmount(() => {
         <ToolbarButton label="主题编辑器" :active="themeOpen" @click="themeOpen = !themeOpen">
           <Palette :size="17" />
         </ToolbarButton>
-        <ToolbarButton label="WebDAV 同步" @click="webDavOpen = true">
+        <ToolbarButton label="云同步（GitHub 私有仓库 / WebDAV）" @click="webDavOpen = true">
           <Cloud :size="17" />
         </ToolbarButton>
         <ToolbarButton label="图床设置" @click="imageBedOpen = true">
@@ -1082,6 +1140,7 @@ onBeforeUnmount(() => {
       :syncing="syncing"
       @update:open="webDavOpen = $event"
       @sync-now="performSync"
+      @sync-github="performGitHubSync"
     />
     <ThemeSheet
       :open="themeOpen"
@@ -1136,6 +1195,8 @@ onBeforeUnmount(() => {
       @open-history="historyOpen = true"
       @open-theme="themeOpen = true"
       @open-find="findOpen = true"
+      @open-cloud-sync="webDavOpen = true"
+      @sync-github="performGitHubSync"
       @toggle-dark="dark = !dark"
       @toggle-zen="toggleZenMode"
       @toggle-source="toggleSource"

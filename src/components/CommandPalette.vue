@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import {
+  Cloud,
   Copy,
   FilePlus2,
   FileText,
+  GitBranch,
   Hash,
   History,
   Image as ImageIcon,
@@ -49,6 +51,8 @@ const emit = defineEmits([
   'open-history',
   'open-theme',
   'open-find',
+  'open-cloud-sync',
+  'sync-github',
   'toggle-dark',
   'toggle-zen',
   'toggle-source'
@@ -132,6 +136,26 @@ const allItems = computed(() => {
       keywords: 'find replace search 查找 替换 搜索',
       icon: Search,
       run: () => emit('open-find')
+    },
+
+    // 云同步与多端
+    {
+      id: 'sync-open',
+      group: '云同步与多端',
+      label: '配置云同步（GitHub 私有仓库 / WebDAV）',
+      hint: '纯前端直连，不留存数据',
+      keywords: 'sync cloud github webdav 同步 云同步 私有仓库 多端 备份',
+      icon: Cloud,
+      run: () => emit('open-cloud-sync')
+    },
+    {
+      id: 'sync-github-now',
+      group: '云同步与多端',
+      label: '立即同步到 GitHub 私有仓库',
+      hint: '双向合并文档与文件夹',
+      keywords: 'sync github push pull 同步 私有仓库 提交 拉取',
+      icon: GitBranch,
+      run: () => emit('sync-github')
     },
 
     // 风格与视图切换
@@ -262,9 +286,10 @@ const filteredItems = computed(() => {
     return allItems.value.filter(
       (item) =>
         item.group === '发布与创作' ||
+        item.group === '云同步与多端' ||
         item.group === '风格与画布' ||
         item.group === '切换文档'
-    ).slice(0, 18)
+    ).slice(0, 20)
   }
 
   if (q.startsWith('#')) {
