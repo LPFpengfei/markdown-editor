@@ -454,6 +454,9 @@ async function performGitHubSync() {
       toast.success('GitHub 同步完成', { description: summary })
     }
     await reloadLibrary()
+    if (result.pulled > 0) {
+      sidebarOpen.value = true
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     saveGitHubLastSync({

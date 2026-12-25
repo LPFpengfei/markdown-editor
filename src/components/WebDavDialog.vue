@@ -368,7 +368,7 @@ function handleSyncGitHubNow() {
                 GitHub Fine-grained Token
                 <ExternalLink :size="11" />
               </a>
-              生成令牌：Repository access 选择 <strong class="text-foreground">Only select repositories</strong> 并仅勾选刚建的私有仓库；Permissions → Repository permissions 中仅开启 <strong class="text-foreground">Contents: Read and write</strong>。
+              生成令牌：Repository access 选择 <strong class="text-foreground">Only select repositories</strong> 并仅勾选刚建的私有仓库；在 Permissions 中点 <strong class="text-foreground">+ Add permissions</strong>，仅添加 <strong class="text-foreground">Contents: Read and write</strong>（Metadata 会自动保持 Read-only）。
             </li>
             <li>
               在下方填入仓库名与 Token，先点击「测试连接」确认识别为<strong class="text-foreground">私有仓库</strong>，再点击「保存」或「立即同步」。
@@ -438,7 +438,7 @@ function handleSyncGitHubNow() {
             @update:model-value="updateGithub({ token: $event })"
           />
           <p class="text-xs text-muted-foreground">
-            文档存放于该目录下的 docs/ 子目录，索引为 meta.json。冲突以最后修改为准；删除双向同步。
+            会自动扫描并双向同步该目录下手动创建的 .md 文件（如 sujian/测试.md），新建文档存放在 docs/ + meta.json。冲突以最后修改为准；删除双向同步。
           </p>
         </div>
 

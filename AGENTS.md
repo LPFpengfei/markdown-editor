@@ -652,3 +652,10 @@ npm run dev     # 手工核对受影响界面
   - 存储键 `sujian:github`、`sujian:github:last`、`sujian:sync:tab`，复用既有 `meta.json` v2 与 `docs/<id>.md` 结构及墓碑合并规则，完整保留既有 WebDAV 同步能力。
   - 界面固定展示隐私与免责声明（明确说明本站不保留任何数据、须自行创建 GitHub 私有仓库、若使用公开仓库导致数据泄露本站概不负责），并内置 3 步私有仓库与 Fine-grained Token 配置指引。
   - 测试连接与同步前主动检测 `repo.private` 与写入权限，检测到公开仓库时展示高风险警告并默认拦截同步（除非用户显式勾选风险自担确认项）。
+
+**2026-12-25**
+
+- 增强 GitHub 私有仓库同步体验（`src/lib/githubSync.js`、`src/App.vue`、`src/components/WebDavDialog.vue`）：
+  - 通过单次 `GET /git/trees/{branch}?recursive=1` 自动扫描仓库同步目录下用户手动创建的 `.md` / `.markdown` 文件（如 `sujian/测试.md` 与子目录文档），自动导入并支持与原路径双向同步（含网页端直接修改后的 SHA 变更检测、本地修改回写原路径与同步删除）。
+  - 拉取到新文档后自动展开左侧文档栏，避免同步成功但侧栏折叠看不到文档。
+  - 新增 `404` 权限自动诊断（识别 Token 所属账号及是否误选默认的 `Public repositories`），并同步更新弹窗 3 步配置指引以匹配 GitHub `+ Add permissions` 界面。
