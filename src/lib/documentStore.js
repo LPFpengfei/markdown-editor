@@ -214,7 +214,7 @@ export function renameDocument(list, id, title) {
   const nextTitle = title.trim()
   if (!nextTitle) return list
   docs = list.map((item) =>
-    item.id === id ? { ...item, title: nextTitle, titleLocked: true } : item
+    item.id === id ? { ...item, title: nextTitle, titleLocked: true, updatedAt: Date.now() } : item
   )
   persistIndex()
   return [...docs]

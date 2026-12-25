@@ -17,9 +17,12 @@ import { formatSyncTime, summarizeSync } from './webdav.js'
 /**
  * GitHub 仓库双向同步服务（纯前端直连 GitHub REST API，零中转服务器）。
  *
- * 复用与 WebDAV 一致的 meta.json (v2) + docs/<id>.md 结构与墓碑合并算法：
- * - 所有请求仅在浏览器与 api.github.com 之间直连，本站不经手、不存储任何文档与 Token；
- * - 测试连接与同步前主动校验仓库 visibility（private 字段），公开仓库默认拦截并强提示风险。
+ * 目录映射策略（与素笺侧栏 1:1 对齐）：
+ * - 文件夹对应 GitHub 真实子目录（如 sujian/写字板/），空文件夹以 .gitkeep 占位；
+ * - 文档按标题名落盘为可读的 .md 文件（如 sujian/写字板/写字板.md、sujian/欢迎来到素笺.md）；
+ * - meta.json (v2) 记录文档/文件夹元数据、墓碑与 remotePath/remoteSha，既兼容既有同步协议，
+ *   又支持自动迁移旧版 docs/<id>.md 文件，并双向同步用户在 GitHub 网页手动创建的目录与 .md 文件；
+ * - 所有请求仅在浏览器与 api.github.com 之间直连，测试连接与同步前主动校验 private 标志。
  */
 
 export const GITHUB_SYNC_STORAGE_KEY = 'sujian:github'
@@ -94,6 +97,12 @@ function normalizeDir(dir) {
     .replace(/^\/+|\/+$/g, '')
 }
 
+function normalizeRemotePath(filePath) {
+  return String(filePath || '')
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+}
+
 function resolveRemotePaths(settings) {
   const dir = normalizeDir(settings.dir)
   const prefix = dir ? `${dir}/` : ''
@@ -101,28 +110,33 @@ function resolveRemotePaths(settings) {
     dir,
     prefix,
     metaPath: `${prefix}meta.json`,
-    docsPrefix: `${prefix}docs/`,
-    docPath: (id) => `${prefix}docs/${id}.md`
+    legacyDocPath: (id) => `${prefix}docs/${id}.md`
   }
 }
 
-function normalizeRemotePath(filePath) {
-  return String(filePath || '')
+function sanitizeSegment(name, fallback) {
+  const cleaned = String(name || '')
+    .replace(/[\/\\:*?"<>|\x00-\x1f]/g, '-')
+    .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^\/+/, '')
+    .replace(/^\.+|\.+$/g, '')
+    .trim()
+    .slice(0, 80)
+
+  if (!cleaned || cleaned === '.' || cleaned === '..') return fallback
+  return cleaned
 }
 
-function resolveDocRemotePath(paths, doc) {
+function resolvePrevDocPath(paths, doc) {
   if (doc?.remotePath) return normalizeRemotePath(doc.remotePath)
-  return paths.docPath(doc.id)
+  return paths.legacyDocPath(doc.id)
 }
 
 function titleForRemoteFile(filePath, markdown) {
-  const headingMatch = String(markdown || '').match(/^\s*#\s+(.+?)\s*$/m)
-  if (headingMatch?.[1]) return headingMatch[1].trim()
   const base = String(filePath || '').split('/').pop() || ''
   const stem = base.replace(/\.(md|markdown)$/i, '').trim()
-  return stem || titleFromMarkdown(markdown)
+  if (stem) return stem
+  return titleFromMarkdown(markdown)
 }
 
 function encodePathSegments(path) {
@@ -216,6 +230,31 @@ async function describeGitHubError(response) {
   return `GitHub 返回 ${response.status}${detail ? `：${detail}` : ''}`
 }
 
+async function diagnoseNotFound(settings, parsed) {
+  try {
+    const userResp = await githubRequest(settings, 'GET', '/user')
+    if (!userResp.ok) return ''
+    const user = await userResp.json()
+    const login = user?.login || ''
+    if (!login) return ''
+
+    const reposResp = await githubRequest(settings, 'GET', '/user/repos?per_page=100&visibility=all')
+    if (reposResp.ok) {
+      const repos = await reposResp.json()
+      if (Array.isArray(repos) && repos.every((r) => !r.private)) {
+        return `未找到仓库或无权限（404）：Token 属于「${login}」，但当前未包含任何私有仓库权限。请到 GitHub Token 设置将 Repository access 改为「Only select repositories」并勾选「${parsed.repo}」，同时授予 Contents: Read and write。`
+      }
+    }
+
+    if (login.toLowerCase() !== parsed.owner.toLowerCase()) {
+      return `未找到仓库或无权限（404）：Token 所属账号为「${login}」，请确认该账号有权访问「${parsed.fullName}」，且已勾选该私有仓库并授予 Contents 读写权限。`
+    }
+    return `未找到仓库或无权限（404）：已识别账号「${login}」，请确认仓库名「${parsed.fullName}」拼写正确，且该 Token 已勾选此私有仓库并开启 Contents: Read and write。`
+  } catch {
+    return ''
+  }
+}
+
 /**
  * 校验仓库连通性并读取可见性（private / public）与默认分支。
  */
@@ -244,31 +283,6 @@ export async function testGitHubConnection(settings) {
     isPrivate: Boolean(repoInfo.private),
     defaultBranch: repoInfo.default_branch || 'main',
     canPush: repoInfo.permissions ? Boolean(repoInfo.permissions.push) : true
-  }
-}
-
-async function diagnoseNotFound(settings, parsed) {
-  try {
-    const userResp = await githubRequest(settings, 'GET', '/user')
-    if (!userResp.ok) return ''
-    const user = await userResp.json()
-    const login = user?.login || ''
-    if (!login) return ''
-
-    const reposResp = await githubRequest(settings, 'GET', '/user/repos?per_page=100&visibility=all')
-    if (reposResp.ok) {
-      const repos = await reposResp.json()
-      if (Array.isArray(repos) && repos.every((r) => !r.private)) {
-        return `未找到仓库或无权限（404）：Token 属于「${login}」，但当前未包含任何私有仓库权限。请到 GitHub Token 设置将 Repository access 改为「Only select repositories」并勾选「${parsed.repo}」，同时授予 Contents: Read and write。`
-      }
-    }
-
-    if (login.toLowerCase() !== parsed.owner.toLowerCase()) {
-      return `未找到仓库或无权限（404）：Token 所属账号为「${login}」，请确认该账号有权访问「${parsed.fullName}」，且已勾选该私有仓库并授予 Contents 读写权限。`
-    }
-    return `未找到仓库或无权限（404）：已识别账号「${login}」，请确认仓库名「${parsed.fullName}」拼写正确，且该 Token 已勾选此私有仓库并开启 Contents: Read and write。`
-  } catch {
-    return ''
   }
 }
 
@@ -343,10 +357,14 @@ async function putRemoteFile(settings, parsed, filePath, text, commitMessage, kn
   return data?.content?.sha
 }
 
-async function deleteRemoteFile(settings, parsed, filePath, commitMessage) {
+async function deleteRemoteFile(settings, parsed, filePath, commitMessage, knownSha) {
   const branch = String(settings.branch || 'main').trim() || 'main'
-  const existing = await getRemoteFile(settings, parsed, filePath)
-  if (!existing?.sha) return
+  let sha = knownSha
+  if (!sha) {
+    const existing = await getRemoteFile(settings, parsed, filePath)
+    sha = existing?.sha
+  }
+  if (!sha) return
 
   const encoded = encodePathSegments(filePath)
   const response = await githubRequest(
@@ -355,7 +373,7 @@ async function deleteRemoteFile(settings, parsed, filePath, commitMessage) {
     `/repos/${parsed.owner}/${parsed.repo}/contents/${encoded}`,
     {
       message: commitMessage,
-      sha: existing.sha,
+      sha,
       branch
     }
   )
@@ -366,10 +384,9 @@ async function deleteRemoteFile(settings, parsed, filePath, commitMessage) {
 }
 
 /**
- * 列出仓库同步目录下所有可见的 .md / .markdown 文件（单次 Git Tree 请求）。
- * 用于自动发现用户在 GitHub 网页或本地 Git 手动创建的 Markdown 文件（如 sujian/测试.md）。
+ * 单次 Git Tree 请求扫描同步目录下所有文件（含可见 .md、旧版 docs/<id>.md 与空文件夹 .gitkeep）。
  */
-async function listRemoteMarkdownFiles(settings, parsed, paths) {
+async function listRemoteTree(settings, parsed, paths) {
   const branch = String(settings.branch || 'main').trim() || 'main'
   const response = await githubRequest(
     settings,
@@ -377,35 +394,108 @@ async function listRemoteMarkdownFiles(settings, parsed, paths) {
     `/repos/${parsed.owner}/${parsed.repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`
   )
 
-  // 空仓库或目标分支尚未初始化时返回 404/409，视为暂无远端文件
-  if (response.status === 404 || response.status === 409) return []
+  if (response.status === 404 || response.status === 409) {
+    return { mdFiles: [], gitkeepDirs: [], allBlobsByPath: new Map(), truncated: false }
+  }
   if (!response.ok) {
     throw new Error(`扫描仓库文件失败：${await describeGitHubError(response)}`)
   }
 
   const data = await response.json()
-  if (!Array.isArray(data?.tree)) return []
+  const tree = Array.isArray(data?.tree) ? data.tree : []
+  const mdFiles = []
+  const gitkeepDirs = []
+  const allBlobsByPath = new Map()
 
-  return data.tree
-    .filter((entry) => {
-      if (entry?.type !== 'blob' || typeof entry.path !== 'string') return false
-      const normalized = normalizeRemotePath(entry.path)
-      if (!/\.(md|markdown)$/i.test(normalized)) return false
-      if (paths.prefix && !normalized.startsWith(paths.prefix)) return false
-      const rel = paths.prefix ? normalized.slice(paths.prefix.length) : normalized
-      if (!rel || rel.split('/').some((seg) => seg.startsWith('.'))) return false
-      return true
-    })
-    .map((entry) => ({
-      path: normalizeRemotePath(entry.path),
-      sha: entry.sha || ''
-    }))
+  for (const entry of tree) {
+    if (entry?.type !== 'blob' || typeof entry.path !== 'string') continue
+    const normalized = normalizeRemotePath(entry.path)
+    if (paths.prefix && !normalized.startsWith(paths.prefix)) continue
+    allBlobsByPath.set(normalized, entry.sha || '')
+
+    const rel = paths.prefix ? normalized.slice(paths.prefix.length) : normalized
+    if (!rel) continue
+    const segments = rel.split('/').filter(Boolean)
+
+    // 识别一级子目录下的 .gitkeep（用于还原 GitHub 中新建的空文件夹）
+    if (segments.length === 2 && segments[1] === '.gitkeep' && !segments[0].startsWith('.')) {
+      gitkeepDirs.push({
+        folderName: segments[0],
+        dirPath: `${paths.prefix}${segments[0]}`,
+        keepPath: normalized
+      })
+      continue
+    }
+
+    if (segments.some((seg) => seg.startsWith('.'))) continue
+    if (/\.(md|markdown)$/i.test(normalized)) {
+      mdFiles.push({ path: normalized, sha: entry.sha || '' })
+    }
+  }
+
+  return { mdFiles, gitkeepDirs, allBlobsByPath, truncated: Boolean(data?.truncated) }
+}
+
+/**
+ * 为合并后的文件夹分配 1:1 对应的 GitHub 真实子目录路径（如 sujian/写字板），并处理重名。
+ */
+function assignFolderDirs(paths, folders) {
+  const sorted = [...folders].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+  const used = new Set()
+  const result = new Map()
+
+  for (const folder of sorted) {
+    const baseName = sanitizeSegment(folder.name, '未命名文件夹')
+    let candidate = `${paths.prefix}${baseName}`
+    let index = 2
+    while (used.has(candidate.toLowerCase())) {
+      candidate = `${paths.prefix}${baseName} (${index})`
+      index += 1
+    }
+    used.add(candidate.toLowerCase())
+    result.set(folder.id, candidate)
+  }
+
+  return result
+}
+
+/**
+ * 为文档分配 1:1 对应的 GitHub 真实文件路径（如 sujian/写字板/写字板.md、sujian/欢迎来到素笺.md）。
+ * 同目录重名时按创建时间稳定编号，避免反复抖动改名。
+ */
+function assignDocPaths(paths, docs, folderDirMap) {
+  const sorted = [...docs].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+  const used = new Set([paths.metaPath.toLowerCase()])
+  const result = new Map()
+
+  for (const doc of sorted) {
+    const dirPrefix = doc.folderId && folderDirMap.has(doc.folderId)
+      ? `${folderDirMap.get(doc.folderId)}/`
+      : paths.prefix
+    const baseTitle = sanitizeSegment(doc.title, '未命名文档')
+    let candidate = `${dirPrefix}${baseTitle}.md`
+    let index = 2
+    while (used.has(candidate.toLowerCase())) {
+      candidate = `${dirPrefix}${baseTitle} (${index}).md`
+      index += 1
+    }
+    used.add(candidate.toLowerCase())
+    result.set(doc.id, candidate)
+  }
+
+  return result
 }
 
 /**
  * 执行一次完整的 GitHub 仓库双向同步。
- * 同步前强制检查仓库可见性：公开仓库除非用户明确勾选风险确认，否则阻断上传。
- * 同时兼容 meta.json (v2) 托管文档与用户在仓库同步目录下手动创建的独立 .md 文件。
+ *
+ * 同步顺序：
+ * 1. 校验仓库可见性与权限（公开仓库默认拦截）；
+ * 2. 合并文件夹（并同步 GitHub 中新建的空文件夹）；
+ * 3. 为每个文档计算 1:1 目标路径（<dir>/<文件夹>/<标题>.md），执行内容合并、路径迁移与删除；
+ * 4. 扫描并导入仓库中未被托管的手建 .md 文件（子目录自动归入对应文件夹）；
+ * 5. 维护空文件夹的 .gitkeep，并清理已删除/非空文件夹多余的 .gitkeep；
+ * 6. 写回本地存储与远端 meta.json。
  */
 export async function syncGitHubNow(settings = loadGitHubSettings()) {
   const parsed = parseGitHubRepo(settings.repo)
@@ -441,11 +531,12 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
     isPrivate: repoInfo.isPrivate
   }
 
-  const [metaFile, remoteMdFiles] = await Promise.all([
+  const [metaFile, treeInfo] = await Promise.all([
     getRemoteFile(effectiveSettings, parsed, paths.metaPath),
-    listRemoteMarkdownFiles(effectiveSettings, parsed, paths)
+    listRemoteTree(effectiveSettings, parsed, paths)
   ])
 
+  const { mdFiles: remoteMdFiles, gitkeepDirs, allBlobsByPath, truncated: treeTruncated } = treeInfo
   const hadRemoteMeta = Boolean(metaFile)
   let remote = {
     version: 2,
@@ -470,7 +561,45 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
     }
   }
 
-  const remoteFileByPath = new Map(remoteMdFiles.map((item) => [item.path, item]))
+  // ==================== 1. 先合并文件夹 ====================
+  const folderTombstones = new Map()
+  for (const item of [...getFolderTombstones(), ...remote.folderTombstones]) {
+    folderTombstones.set(item.id, Math.max(folderTombstones.get(item.id) ?? 0, item.deletedAt))
+  }
+  const localFolders = new Map(getFolders().map((folder) => [folder.id, folder]))
+  const remoteFolders = new Map(remote.folders.map((folder) => [folder.id, folder]))
+  const mergedFolders = new Map()
+  const obsoleteKeepDirs = new Set()
+
+  for (const id of new Set([...localFolders.keys(), ...remoteFolders.keys()])) {
+    const local = localFolders.get(id)
+    const remoteFolder = remoteFolders.get(id)
+    const deletedAt = folderTombstones.get(id)
+    const latest = remoteFolder
+      ? local && local.updatedAt >= remoteFolder.updatedAt
+        ? local
+        : remoteFolder
+      : local
+    if (deletedAt !== undefined && (!latest || deletedAt >= latest.updatedAt)) {
+      const deadDir = remoteFolder?.remoteDir || local?.remoteDir
+      if (deadDir) obsoleteKeepDirs.add(normalizeRemotePath(deadDir))
+      continue
+    }
+    folderTombstones.delete(id)
+    if (latest) mergedFolders.set(id, latest)
+  }
+
+  const folderDirMap = assignFolderDirs(paths, [...mergedFolders.values()])
+  for (const [id, folder] of mergedFolders) {
+    const targetDir = folderDirMap.get(id)
+    const prevDir = folder.remoteDir ? normalizeRemotePath(folder.remoteDir) : ''
+    if (prevDir && prevDir !== targetDir) {
+      obsoleteKeepDirs.add(prevDir)
+    }
+    mergedFolders.set(id, { ...folder, remoteDir: targetDir })
+  }
+
+  // ==================== 2. 合并文档并确定每篇文档的目标路径 ====================
   const localDocs = getAllDocs()
   const localTombstones = getDocTombstones()
   const localMap = new Map(localDocs.map((doc) => [doc.id, doc]))
@@ -480,7 +609,7 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
     tombstones.set(item.id, Math.max(tombstones.get(item.id) ?? 0, item.deletedAt))
   }
 
-  const merged = new Map()
+  const activeCandidates = []
   const deletedPaths = new Set()
   const ids = new Set([...localMap.keys(), ...remoteMap.keys()])
 
@@ -495,22 +624,29 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
       : local
 
     if (deletedAt !== undefined && (!latest || deletedAt >= latest.updatedAt)) {
-      const targetDoc = remoteDoc || local
-      const targetPath = targetDoc ? resolveDocRemotePath(paths, targetDoc) : paths.docPath(id)
-      deletedPaths.add(targetPath)
+      const pathsToRemove = new Set()
+      if (remoteDoc) pathsToRemove.add(resolvePrevDocPath(paths, remoteDoc))
+      if (local) pathsToRemove.add(resolvePrevDocPath(paths, local))
+      pathsToRemove.add(paths.legacyDocPath(id))
+
       if (local) {
         removeContent(id)
         result.deletedLocal += 1
       }
-      if (remoteDoc || remoteFileByPath.has(targetPath)) {
-        await deleteRemoteFile(
-          effectiveSettings,
-          parsed,
-          targetPath,
-          `docs(sujian): delete ${targetDoc?.title || id}`
-        )
-        remoteFileByPath.delete(targetPath)
-        result.deletedRemote += 1
+      for (const deadPath of pathsToRemove) {
+        deletedPaths.add(deadPath)
+        const deadSha = allBlobsByPath.get(deadPath)
+        if (deadSha) {
+          await deleteRemoteFile(
+            effectiveSettings,
+            parsed,
+            deadPath,
+            `docs(sujian): delete ${latest?.title || id}`,
+            deadSha
+          )
+          allBlobsByPath.delete(deadPath)
+          result.deletedRemote += 1
+        }
       }
       continue
     }
@@ -518,8 +654,30 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
     tombstones.delete(id)
     if (!latest) continue
 
-    const docPath = resolveDocRemotePath(paths, latest)
-    const remoteTreeEntry = remoteFileByPath.get(docPath)
+    const normalizedLatest =
+      latest.folderId && !mergedFolders.has(latest.folderId)
+        ? { ...latest, folderId: null }
+        : latest
+
+    activeCandidates.push({ id, local, remoteDoc, latest: normalizedLatest })
+  }
+
+  const docTargetPathMap = assignDocPaths(
+    paths,
+    activeCandidates.map((item) => item.latest),
+    folderDirMap
+  )
+
+  const merged = new Map()
+
+  for (const { id, local, remoteDoc, latest } of activeCandidates) {
+    const targetPath = docTargetPathMap.get(id)
+    const prevRemotePath = remoteDoc ? resolvePrevDocPath(paths, remoteDoc) : null
+    const prevLocalPath = local ? resolvePrevDocPath(paths, local) : null
+    const sourcePath = prevRemotePath || prevLocalPath || targetPath
+    const sourceSha = allBlobsByPath.get(sourcePath)
+    const targetSha = !treeTruncated ? (allBlobsByPath.get(targetPath) || null) : allBlobsByPath.get(targetPath)
+    let migrated = false
 
     try {
       if (local && remoteDoc) {
@@ -527,78 +685,166 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
           const newSha = await putRemoteFile(
             effectiveSettings,
             parsed,
-            docPath,
+            targetPath,
             getContent(id),
-            `docs(sujian): update ${local.title || id}`,
-            remoteTreeEntry?.sha
+            `docs(sujian): update ${latest.title || id}`,
+            targetSha
           )
-          merged.set(id, local.remotePath ? { ...local, remoteSha: newSha || local.remoteSha } : local)
+          allBlobsByPath.set(targetPath, newSha || '')
+          if (prevRemotePath && prevRemotePath !== targetPath && allBlobsByPath.has(prevRemotePath)) {
+            await deleteRemoteFile(
+              effectiveSettings,
+              parsed,
+              prevRemotePath,
+              `docs(sujian): move ${latest.title || id}`,
+              allBlobsByPath.get(prevRemotePath)
+            )
+            allBlobsByPath.delete(prevRemotePath)
+            deletedPaths.add(prevRemotePath)
+          }
+          merged.set(id, { ...latest, remotePath: targetPath, remoteSha: newSha || latest.remoteSha })
           result.pushed += 1
         } else if (remoteDoc.updatedAt > local.updatedAt) {
-          const downloaded = await getRemoteFile(effectiveSettings, parsed, docPath)
+          const downloaded = await getRemoteFile(effectiveSettings, parsed, sourcePath)
           if (downloaded !== null) {
             setContent(id, downloaded.text)
-            merged.set(
-              id,
-              remoteDoc.remotePath
-                ? { ...remoteDoc, remoteSha: downloaded.sha || remoteDoc.remoteSha }
-                : remoteDoc
-            )
+            let finalSha = downloaded.sha || sourceSha
+            if (sourcePath !== targetPath) {
+              finalSha = await putRemoteFile(
+                effectiveSettings,
+                parsed,
+                targetPath,
+                downloaded.text,
+                `docs(sujian): move ${latest.title || id}`,
+                targetSha
+              )
+              allBlobsByPath.set(targetPath, finalSha || '')
+              if (allBlobsByPath.has(sourcePath)) {
+                await deleteRemoteFile(
+                  effectiveSettings,
+                  parsed,
+                  sourcePath,
+                  `docs(sujian): clean old path ${latest.title || id}`,
+                  allBlobsByPath.get(sourcePath)
+                )
+                allBlobsByPath.delete(sourcePath)
+                deletedPaths.add(sourcePath)
+              }
+              migrated = true
+            }
+            merged.set(id, { ...latest, remotePath: targetPath, remoteSha: finalSha })
             result.pulled += 1
           } else {
             merged.set(id, latest)
             result.errors.push(`远端缺少「${remoteDoc.title}」的内容文件，已跳过`)
           }
         } else if (
-          latest.remotePath &&
-          remoteTreeEntry?.sha &&
-          latest.remoteSha &&
-          remoteTreeEntry.sha !== latest.remoteSha
+          hadRemoteMeta &&
+          !treeTruncated &&
+          remoteDoc.remoteSha &&
+          sourcePath === targetPath &&
+          !allBlobsByPath.has(sourcePath)
         ) {
-          // 用户直接在 GitHub 网页编辑了独立的 .md 文件，按新 SHA 拉回最新内容
-          const downloaded = await getRemoteFile(effectiveSettings, parsed, docPath)
+          // 此前已同步到该路径的文档在 GitHub 网页被直接删除或移走，且本地无新修改
+          removeContent(id)
+          result.deletedLocal += 1
+          continue
+        } else if (
+          sourceSha &&
+          latest.remoteSha &&
+          sourceSha !== latest.remoteSha &&
+          sourcePath === targetPath
+        ) {
+          // 用户直接在 GitHub 网页修改了该 .md 文件，按新 SHA 拉回最新内容
+          const downloaded = await getRemoteFile(effectiveSettings, parsed, sourcePath)
           if (downloaded !== null) {
             setContent(id, downloaded.text)
             merged.set(id, {
               ...latest,
               updatedAt: Date.now(),
-              title: latest.titleLocked ? latest.title : titleForRemoteFile(docPath, downloaded.text),
-              remoteSha: downloaded.sha || remoteTreeEntry.sha
+              title: latest.titleLocked ? latest.title : titleForRemoteFile(sourcePath, downloaded.text),
+              remotePath: targetPath,
+              remoteSha: downloaded.sha || sourceSha
             })
             result.pulled += 1
           } else {
             merged.set(id, latest)
           }
+        } else if (sourcePath !== targetPath || !allBlobsByPath.has(targetPath)) {
+          // 文件夹变更、重命名或旧版 docs/<id>.md 自动迁移到 1:1 可读目录与文件名
+          const newSha = await putRemoteFile(
+            effectiveSettings,
+            parsed,
+            targetPath,
+            getContent(id),
+            `docs(sujian): sync ${latest.title || id}`,
+            targetSha
+          )
+          allBlobsByPath.set(targetPath, newSha || '')
+          if (prevRemotePath && prevRemotePath !== targetPath && allBlobsByPath.has(prevRemotePath)) {
+            await deleteRemoteFile(
+              effectiveSettings,
+              parsed,
+              prevRemotePath,
+              `docs(sujian): move ${latest.title || id}`,
+              allBlobsByPath.get(prevRemotePath)
+            )
+            allBlobsByPath.delete(prevRemotePath)
+            deletedPaths.add(prevRemotePath)
+          }
+          merged.set(id, { ...latest, remotePath: targetPath, remoteSha: newSha || latest.remoteSha })
+          result.pushed += 1
+          migrated = true
         } else {
-          merged.set(id, latest)
+          merged.set(id, { ...latest, remotePath: targetPath, remoteSha: targetSha || latest.remoteSha })
         }
       } else if (local) {
         const newSha = await putRemoteFile(
           effectiveSettings,
           parsed,
-          docPath,
+          targetPath,
           getContent(id),
-          `docs(sujian): upload ${local.title || id}`,
-          remoteTreeEntry?.sha
+          `docs(sujian): upload ${latest.title || id}`,
+          targetSha
         )
-        merged.set(id, local.remotePath ? { ...local, remoteSha: newSha || local.remoteSha } : local)
+        allBlobsByPath.set(targetPath, newSha || '')
+        merged.set(id, { ...latest, remotePath: targetPath, remoteSha: newSha || latest.remoteSha })
         result.pushed += 1
       } else if (remoteDoc) {
-        const downloaded = await getRemoteFile(effectiveSettings, parsed, docPath)
+        const downloaded = await getRemoteFile(effectiveSettings, parsed, sourcePath)
         if (downloaded !== null) {
           setContent(id, downloaded.text)
-          merged.set(
-            id,
-            remoteDoc.remotePath
-              ? { ...remoteDoc, remoteSha: downloaded.sha || remoteDoc.remoteSha }
-              : remoteDoc
-          )
+          let finalSha = downloaded.sha || sourceSha
+          if (sourcePath !== targetPath) {
+            finalSha = await putRemoteFile(
+              effectiveSettings,
+              parsed,
+              targetPath,
+              downloaded.text,
+              `docs(sujian): move ${latest.title || id}`,
+              targetSha
+            )
+            allBlobsByPath.set(targetPath, finalSha || '')
+            if (allBlobsByPath.has(sourcePath)) {
+              await deleteRemoteFile(
+                effectiveSettings,
+                parsed,
+                sourcePath,
+                `docs(sujian): clean old path ${latest.title || id}`,
+                allBlobsByPath.get(sourcePath)
+              )
+              allBlobsByPath.delete(sourcePath)
+              deletedPaths.add(sourcePath)
+            }
+          }
+          merged.set(id, { ...latest, remotePath: targetPath, remoteSha: finalSha })
           result.pulled += 1
         } else {
-          merged.set(id, remoteDoc)
+          merged.set(id, latest)
           result.errors.push(`远端缺少「${remoteDoc.title}」的内容文件，已跳过`)
         }
       }
+      void migrated
     } catch (error) {
       merged.set(id, latest)
       result.errors.push(error instanceof Error ? error.message : String(error))
@@ -607,40 +853,51 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
 
   const nextTombstones = [...tombstones].map(([id, deletedAt]) => ({ id, deletedAt }))
 
-  const folderTombstones = new Map()
-  for (const item of [...getFolderTombstones(), ...remote.folderTombstones]) {
-    folderTombstones.set(item.id, Math.max(folderTombstones.get(item.id) ?? 0, item.deletedAt))
-  }
-  const localFolders = new Map(getFolders().map((folder) => [folder.id, folder]))
-  const remoteFolders = new Map(remote.folders.map((folder) => [folder.id, folder]))
-  const mergedFolders = new Map()
-  for (const id of new Set([...localFolders.keys(), ...remoteFolders.keys()])) {
-    const local = localFolders.get(id)
-    const remoteFolder = remoteFolders.get(id)
-    const deletedAt = folderTombstones.get(id)
-    const latest = remoteFolder
-      ? local && local.updatedAt >= remoteFolder.updatedAt
-        ? local
-        : remoteFolder
-      : local
-    if (deletedAt !== undefined && (!latest || deletedAt >= latest.updatedAt)) continue
-    folderTombstones.delete(id)
-    if (latest) mergedFolders.set(id, latest)
-  }
-
-  // 自动发现仓库同步目录下未被 meta.json 托管的独立 .md 文件（例如手动创建的 sujian/测试.md）
+  // ==================== 3. 发现 GitHub 网页手动创建的 .md 与空文件夹 ====================
   const trackedPaths = new Set(deletedPaths)
   for (const doc of merged.values()) {
-    trackedPaths.add(resolveDocRemotePath(paths, doc))
+    if (doc.remotePath) trackedPaths.add(normalizeRemotePath(doc.remotePath))
+    trackedPaths.add(paths.legacyDocPath(doc.id))
   }
   for (const item of nextTombstones) {
-    trackedPaths.add(paths.docPath(item.id))
+    trackedPaths.add(paths.legacyDocPath(item.id))
   }
 
+  const folderByDir = new Map(
+    [...mergedFolders.values()]
+      .filter((folder) => folder.remoteDir)
+      .map((folder) => [normalizeRemotePath(folder.remoteDir).toLowerCase(), folder])
+  )
   const folderByName = new Map(
     [...mergedFolders.values()].map((folder) => [folder.name, folder])
   )
 
+  function ensureFolderFromGitHub(folderName, dirPath) {
+    const normalizedDir = normalizeRemotePath(dirPath)
+    let folder = folderByDir.get(normalizedDir.toLowerCase()) || folderByName.get(folderName)
+    if (!folder) {
+      const nowFolder = Date.now()
+      folder = {
+        id: makeId(),
+        name: folderName,
+        createdAt: nowFolder,
+        updatedAt: nowFolder,
+        remoteDir: normalizedDir
+      }
+      mergedFolders.set(folder.id, folder)
+      folderByDir.set(normalizedDir.toLowerCase(), folder)
+      folderByName.set(folderName, folder)
+    }
+    return folder
+  }
+
+  // 同步 GitHub 侧通过 .gitkeep 创建的空文件夹
+  for (const keep of gitkeepDirs) {
+    if (obsoleteKeepDirs.has(normalizeRemotePath(keep.dirPath))) continue
+    ensureFolderFromGitHub(keep.folderName, keep.dirPath)
+  }
+
+  // 同步 GitHub 侧手动创建的 .md 文件（子目录自动映射为文件夹）
   for (const file of remoteMdFiles) {
     if (trackedPaths.has(file.path)) continue
     try {
@@ -650,29 +907,18 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
       const rel = paths.prefix ? file.path.slice(paths.prefix.length) : file.path
       const segments = rel.split('/').filter(Boolean)
       let folderId = null
-      // 若文件位于子目录（非内部 docs/ 目录），自动匹配或归入同名文件夹
       if (segments.length > 1 && segments[0] !== 'docs') {
         const folderName = segments[0]
-        let targetFolder = folderByName.get(folderName)
-        if (!targetFolder) {
-          const nowFolder = Date.now()
-          targetFolder = {
-            id: makeId(),
-            name: folderName,
-            createdAt: nowFolder,
-            updatedAt: nowFolder
-          }
-          mergedFolders.set(targetFolder.id, targetFolder)
-          folderByName.set(folderName, targetFolder)
-        }
+        const targetFolder = ensureFolderFromGitHub(folderName, `${paths.prefix}${folderName}`)
         folderId = targetFolder.id
       }
 
       const now = Date.now()
+      const fileStem = (file.path.split('/').pop() || '').replace(/\.(md|markdown)$/i, '').trim()
       const importedDoc = {
         id: makeId(),
         title: titleForRemoteFile(file.path, downloaded.text),
-        titleLocked: false,
+        titleLocked: Boolean(fileStem),
         folderId,
         createdAt: now,
         updatedAt: now,
@@ -688,12 +934,67 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
     }
   }
 
-  for (const [id, doc] of merged) {
-    if (doc.folderId && !mergedFolders.has(doc.folderId)) {
-      merged.set(id, { ...doc, folderId: null })
+  // ==================== 4. 维护空文件夹 .gitkeep（非空或已删除目录清理 .gitkeep） ====================
+  const nonEmptyFolderIds = new Set(
+    [...merged.values()].map((doc) => doc.folderId).filter(Boolean)
+  )
+  let folderKeepChanged = false
+
+  for (const folder of mergedFolders.values()) {
+    const dir = folder.remoteDir ? normalizeRemotePath(folder.remoteDir) : ''
+    if (!dir) continue
+    const keepPath = `${dir}/.gitkeep`
+    const keepSha = allBlobsByPath.get(keepPath)
+    const isEmpty = !nonEmptyFolderIds.has(folder.id)
+
+    try {
+      if (isEmpty && !keepSha) {
+        const newSha = await putRemoteFile(
+          effectiveSettings,
+          parsed,
+          keepPath,
+          '',
+          `chore(sujian): create folder ${folder.name}`,
+          null
+        )
+        allBlobsByPath.set(keepPath, newSha || '')
+        folderKeepChanged = true
+      } else if (!isEmpty && keepSha) {
+        await deleteRemoteFile(
+          effectiveSettings,
+          parsed,
+          keepPath,
+          `chore(sujian): clean .gitkeep in ${folder.name}`,
+          keepSha
+        )
+        allBlobsByPath.delete(keepPath)
+        folderKeepChanged = true
+      }
+    } catch (error) {
+      result.errors.push(error instanceof Error ? error.message : String(error))
     }
   }
 
+  for (const deadDir of obsoleteKeepDirs) {
+    const keepPath = `${deadDir}/.gitkeep`
+    const keepSha = allBlobsByPath.get(keepPath)
+    if (!keepSha) continue
+    try {
+      await deleteRemoteFile(
+        effectiveSettings,
+        parsed,
+        keepPath,
+        `chore(sujian): remove folder ${deadDir}`,
+        keepSha
+      )
+      allBlobsByPath.delete(keepPath)
+      folderKeepChanged = true
+    } catch (error) {
+      result.errors.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  // ==================== 5. 落盘本地索引并写回 meta.json ====================
   const docs = [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt)
   const folders = [...mergedFolders.values()].sort((a, b) => a.createdAt - b.createdAt)
   const nextFolderTombstones = [...folderTombstones].map(([id, deletedAt]) => ({ id, deletedAt }))
@@ -705,6 +1006,7 @@ export async function syncGitHubNow(settings = loadGitHubSettings()) {
 
   const changed =
     !hadRemoteMeta ||
+    folderKeepChanged ||
     result.pulled > 0 ||
     result.pushed > 0 ||
     result.deletedLocal > 0 ||

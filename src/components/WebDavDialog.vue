@@ -438,7 +438,7 @@ function handleSyncGitHubNow() {
             @update:model-value="updateGithub({ token: $event })"
           />
           <p class="text-xs text-muted-foreground">
-            会自动扫描并双向同步该目录下手动创建的 .md 文件（如 sujian/测试.md），新建文档存放在 docs/ + meta.json。冲突以最后修改为准；删除双向同步。
+            文件夹与文档将按真实目录和标题名 1:1 同步到该目录下（空文件夹以 .gitkeep 占位，索引为 meta.json），也支持双向同步你在 GitHub 手动创建的文件夹与 .md 文件。
           </p>
         </div>
 

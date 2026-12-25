@@ -655,7 +655,7 @@ npm run dev     # 手工核对受影响界面
 
 **2026-12-25**
 
-- 增强 GitHub 私有仓库同步体验（`src/lib/githubSync.js`、`src/App.vue`、`src/components/WebDavDialog.vue`）：
-  - 通过单次 `GET /git/trees/{branch}?recursive=1` 自动扫描仓库同步目录下用户手动创建的 `.md` / `.markdown` 文件（如 `sujian/测试.md` 与子目录文档），自动导入并支持与原路径双向同步（含网页端直接修改后的 SHA 变更检测、本地修改回写原路径与同步删除）。
-  - 拉取到新文档后自动展开左侧文档栏，避免同步成功但侧栏折叠看不到文档。
-  - 新增 `404` 权限自动诊断（识别 Token 所属账号及是否误选默认的 `Public repositories`），并同步更新弹窗 3 步配置指引以匹配 GitHub `+ Add permissions` 界面。
+- 增强 GitHub 私有仓库同步体验（`src/lib/githubSync.js`、`src/lib/documentStore.js`、`src/App.vue`、`src/components/WebDavDialog.vue`）：
+  - 文件夹与文档按真实目录和可读标题名 1:1 同步至 GitHub（如 `sujian/写字板/写字板.md`、`sujian/欢迎来到素笺.md`），空文件夹以 `.gitkeep` 占位并在放入文档或删除/重命名时自动清理；已有旧版 `docs/<id>.md` 文件会在下次同步时自动无损迁移并删除旧路径。
+  - 通过单次 `GET /git/trees/{branch}?recursive=1` 自动扫描仓库同步目录下用户手动创建的 `.md` / `.markdown` 文件与文件夹，支持与原路径双向同步（含网页端直接修改后的 SHA 变更检测、本地修改回写原路径与同步删除）。
+  - `renameDocument` 同步更新 `updatedAt`，拉取到新文档后自动展开左侧文档栏，新增 `404` 权限自动诊断并更新弹窗配置指引。
